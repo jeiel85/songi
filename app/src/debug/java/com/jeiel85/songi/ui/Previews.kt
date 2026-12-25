@@ -1,0 +1,54 @@
+package com.jeiel85.songi.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import com.jeiel85.songi.core.*
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** The screens as pictures, for looking at them without a device: `android preview render` draws each of these. Nothing sounds and nothing moves by itself in any of them. */
+@Composable
+private fun Screen(at: () -> Vine, best: (Vine) -> String = { "" }, open: String = "", aim: Offset? = null, going: (Vine) -> List<Gone> = { emptyList() }, record: Boolean = false) {
+    val sound = remember { object : Sounds { override fun shoot() {}; override fun bounce() {}; override fun land() {}; override fun pick(count: Int) {}; override fun fall(count: Int) {}; override fun lower() {}; override fun swap() {}; override fun clear() {}; override fun end() {} } }
+    MaterialTheme(lightColorScheme(primary = LEAF, onPrimary = Color.White, surface = PANEL, onSurface = INK)) {
+        val v = remember { at() }
+        Garden(remember { Best(best(v)) }, sound, true, {}, {}, open = open, at = v, aim = aim, going = remember { going(v) }, record = record, frozen = true)
+    }
+}
+
+private fun fly(v: Vine): Int { var did = 0; var n = 0; while (v.flying >= 0 && n++ < 60 * TICKS) did = did or v.tick(); return did }
+/** The shot a careful player would make, as the rule test chooses it: where most of the kind hang together (the fruits on the sling changed about, if that is better). Gives the way it leans. */
+private fun choose(v: Vine): Float {
+    val g = Guide(); var best = 0f; var worth = -1f; var other = false
+    for (swapped in 0..1) {
+        for (i in -68..68) { val a = i * .02f; if (!v.guide(sin(a), -cos(a), g)) continue; val n = v.bunch(g.row, g.col, v.now); val w = (if (n >= MATCH) 100f + n else n.toFloat()) - g.row * .01f - swapped * .001f; if (w > worth) { worth = w; best = a; other = swapped == 1 } }
+        v.swap()
+    }
+    if (other) v.swap()
+    return best
+}
+/** A run played with care for so many shots (or until something is so). */
+private fun played(seed: Int, shots: Int, level: Int = 1, down: Int = 0, until: (Vine, Int) -> Boolean = { _, _ -> false }): Vine {
+    val v = Vine(seed, level, down); var n = 0
+    while (n++ < shots && !v.ended && v.wait == 0f) { val a = choose(v); v.shoot(sin(a), -cos(a)); if (until(v, fly(v))) break }
+    return v
+}
+/** A run played anywhere until it is over. */
+private fun lost(seed: Int, level: Int): Vine { val v = played(seed, 12, level, 4); var n = 0; while (!v.ended && n++ < 400) { if (v.wait > 0f) v.tick() else { val a = ((n * 37) % 100 - 50) * .02f; v.shoot(sin(a), -cos(a)); fly(v) } }; return v }
+
+@Preview(widthDp = 411, heightDp = 914) @Composable fun First() = Screen({ Vine(7) })
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Aiming() = Screen({ played(7, 2) }, best = { "1;1240;3;4" }, aim = Offset(-2.6f, -4f))
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Turning() = Screen({ played(7, 5, 3) }, best = { "1;1240;3;4" }, aim = Offset(4.4f, -3.1f))
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Flying() = Screen({ played(7, 9, 2).also { v -> val a = choose(v); v.shoot(sin(a), -cos(a)); repeat(34) { v.tick() } } }, best = { "1;1240;3;4" })
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Picked() = Screen({ played(11, 40, 4) { v, did -> did and DROPPED != 0 && v.dropped.size >= 2 } }, best = { "1;1240;3;4" },
+    going = { v -> v.popped.map { Gone(it.x, it.y, it.kind, 10f - .1f, false, 0f) } + v.dropped.mapIndexed { i, it -> Gone(it.x, it.y, it.kind, 10f - .22f - i * .03f, true, chance(it.col, it.row) - .5f) } })
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Low() = Screen({ played(5, 10, 6, 5) }, best = { "1;1240;3;4" })
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Over() = Screen({ lost(5, 4) }, best = { "1;${it.score};${it.level};5" }, record = true)
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Rules() = Screen({ Vine(7) }, open = "rules")
+@Preview(widthDp = 914, heightDp = 411) @Composable fun Wide() = Screen({ played(7, 6, 2) }, best = { "1;1240;3;4" }, aim = Offset(2.2f, -4f))
+@Preview(widthDp = 320, heightDp = 480) @Composable fun Small() = Screen({ played(3, 8) }, aim = Offset(-1.5f, -4f))
