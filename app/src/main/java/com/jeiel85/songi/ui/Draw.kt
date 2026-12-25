@@ -111,10 +111,12 @@ fun DrawScope.garden(art: Art, v: Vine, look: Look, top: Float, bottom: Float): 
     // The fruit. (Just after the vine came down it is still on its way: everything hangs a little higher, the new row behind the beam.)
     val coming = ((t - look.lowered) / LOWERING).coerceIn(0f, 1f); val lift = -(1f - coming * coming * (3f - 2f * coming)) * ROW * u
     val r0 = u * .49f
+    // (The fruit that just came to hang swells for a moment. If the vine came down with it, it hangs a row lower than where it came to.)
+    val hung = if (look.lowered == look.landed) v.row + 1 else v.row
     clipRect(0f, lay.y(-.3f), w, h) {
         for (r in 0 until ROWS) for (c in 0 until v.count(r)) {
             val kind = v.cells[r][c]; if (kind < 0) continue
-            val age = t - look.landed; val swell = if (r == v.row && c == v.col && age >= 0f && age < SWELL) 1f + .16f * sin(PI.toFloat() * age / SWELL) else 1f
+            val age = t - look.landed; val swell = if (r == hung && c == v.col && age >= 0f && age < SWELL) 1f + .16f * sin(PI.toFloat() * age / SWELL) else 1f
             fruit(art, kind, lay.x(v.x(r, c)), lay.y(v.y(r)) + lift, r0 * swell)
         }
     }

@@ -31,6 +31,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -94,7 +95,7 @@ class MainActivity : ComponentActivity() {
 
 private const val RULES = "화면을 누른 채 움직여 겨냥하고, 손을 떼면 열매가 날아가요. 옆 기둥에 맞으면 튕겨요. 새총보다 아래로 손가락을 내리고 떼면 쏘지 않아요.\n\n" +
     "같은 열매가 셋 이상 붙으면 따요(하나에 10점). 그 열매에만 매달려 있던 열매는 함께 떨어져요(하나에 20점).\n\n" +
-    "아무것도 못 딴 것이 몇 번 쌓이면 덩굴이 한 줄 내려와요. 남은 횟수는 오른쪽 아래 잎으로 보여요.\n\n" +
+    "아무것도 못 딴 것이 몇 번 쌓이면 덩굴이 한 줄 내려와요. 남은 횟수는 오른쪽 아래 점으로 보여요.\n\n" +
     "왼쪽 아래 열매를 누르면 지금 열매와 다음 열매가 바뀌어요.\n\n" +
     "덩굴을 다 비우면 다음 판으로 넘어가고(판 번호 × 100점), 열매가 점선까지 내려오면 끝나요."
 /** How long after the last fruit came to hang the end panel comes, in seconds. */
@@ -122,6 +123,8 @@ fun Garden(best: Best, sound: Sounds, soundOn: Boolean, setSound: () -> Unit, sa
     // What moves, read only where things are drawn: the time in seconds (it stands still while nothing moves), and where the finger is.
     var clock by remember { mutableFloatStateOf(10f) }
     var finger by remember { mutableStateOf<Offset?>(null) }
+    // (Whether a finger aims, for what is shown as words: it changes only when the finger comes or goes, not as it moves.)
+    val aiming by remember { derivedStateOf { finger != null } }
     val gone = remember { ArrayList<Gone>(going) }
     val won = remember { ArrayList<Won>() }
     // When the last fruit came to hang, when the vine last came down, when the run ended.
@@ -239,16 +242,17 @@ fun Garden(best: Best, sound: Sounds, soundOn: Boolean, setSound: () -> Unit, sa
                     Image(art.fruits[next], null, Modifier.size(44.dp))
                     Icon(Icons.Outlined.SwapHoriz, null, Modifier.padding(start = 2.dp).size(20.dp), tint = INK.copy(alpha = .7f))
                 }
-                // How many more shots may pick nothing before the vine comes down: a leaf for each.
+                // How many more shots may pick nothing before the vine comes down: a dot for each.
                 Row(
                     Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 16.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xCCFFFFFF)).padding(horizontal = 9.dp, vertical = 8.dp)
                         .clearAndSetSemantics { contentDescription = "덩굴이 내려오기까지 ${left}번" },
                     verticalAlignment = Alignment.CenterVertically,
                 ) { for (i in 0 until most) Box(Modifier.padding(horizontal = 2.dp).size(11.dp).clip(CircleShape).background(if (i < left) LEAF else INK.copy(alpha = .15f))) }
             }
-            if (!started && !over && sheet == "" && best.runs == 0) Text(
+            // (How to play, to one who never played: under the first vine, in the free space the fruit flies through, and out of the way while a finger aims.)
+            if (!started && !over && sheet == "" && best.runs == 0 && !aiming) Text(
                 "누른 채 겨냥하고, 손을 떼면 열매가 날아가요\n같은 열매 셋이 붙으면 따요",
-                Modifier.align(Alignment.Center).padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(PANEL.copy(alpha = .95f)).padding(horizontal = 16.dp, vertical = 9.dp),
+                Modifier.align(BiasAlignment(0f, .35f)).padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(PANEL.copy(alpha = .95f)).padding(horizontal = 16.dp, vertical = 9.dp),
                 fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = INK, textAlign = TextAlign.Center,
             )
             if (between && sheet == "") Text(

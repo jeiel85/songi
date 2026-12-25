@@ -265,12 +265,16 @@ if __name__ == "__main__":
     check((g["level"], g["score"], g["now"], g["next"], g["left"]) == (1, 0, t.now, t.next, 6) == (t.level, t.score, t.now, t.next, t.left) and g["panel"] is None and g["hint"] and saved() is None,
           f"level 1, no points, six shots before the vine comes down, the sling as the log has it ({NAMES[t.now]}, then {NAMES[t.next]}), how to play said, nothing written down")
 
-    # The rules open and close; while they are up a finger on the garden shoots nothing.
+    # The rules open and close; while they are up a finger shoots nothing. Drawn over them it leaves them open; drawn beside them it closes them, as a touch there does
+    # (beside them: up along the screen's left side, where the panel does not reach, from the height of the sling's fruit: a way that would shoot if the garden took it).
+    left, top, u = log.lay; sy = top + FROM_Y * u
     tap(find("놀이 방법")); check(lambda: (garden() or {}).get("panel") == "rules", "the rules open"); shot("2-rules")
-    mark = log.mark(); way, _ = stroke(0.3); sh(f"input swipe {way[0]} {way[1]} {way[2]} {way[3]} 300"); time.sleep(1.5)
-    check(not log.since(mark) and (garden() or {}).get("panel") == "rules", "under the rules a finger drawn as for a shot shoots nothing, and they stay open")
-    tap(find("닫기")); check(lambda: (garden() or {}).get("panel") is None, "they close")
-    tap(find("놀이 방법")); check(lambda: (garden() or {}).get("panel") == "rules", "open again"); sh("input keyevent 4"); check(lambda: (lambda g: g is not None and g["panel"] is None)(garden()), "back closes them")
+    mark = log.mark(); sh(f"input swipe {WIDE // 2} {HIGH // 2} {WIDE // 2 + 150} {HIGH // 2 - 300} 300"); time.sleep(1.5)
+    check(not log.since(mark) and (garden() or {}).get("panel") == "rules", "a finger drawn over the rules shoots nothing, and they stay open")
+    mark = log.mark(); sh(f"input swipe 50 {round(sy - 1.2 * u)} 50 {round(sy - 5 * u)} 300"); time.sleep(1.5)
+    check(not log.since(mark), "a finger drawn beside the rules shoots nothing"); check(lambda: (lambda g: g is not None and g["panel"] is None)(garden()), "and closes them")
+    tap(find("놀이 방법")); check(lambda: (garden() or {}).get("panel") == "rules", "open again"); tap(find("닫기")); check(lambda: (lambda g: g is not None and g["panel"] is None)(garden()), "the button closes them")
+    tap(find("놀이 방법")); check(lambda: (garden() or {}).get("panel") == "rules", "opened once more"); sh("input keyevent 4"); check(lambda: (lambda g: g is not None and g["panel"] is None)(garden()), "back closes them")
     tap(find("소리 끄기")); check(lambda: named("소리 켜기"), "the sound can be turned off")
 
     # A finger lifted lower than the sling shoots nothing; neither does one that the system takes away (going home with the finger down).
@@ -310,7 +314,7 @@ if __name__ == "__main__":
     check(lambda: (garden() or {}).get("panel") == "over", "the end is said"); g = garden(); shot("8-over")
     check(named(f"{score}점", g["xml"]) and named("판 1까지", g["xml"]) and named(f"최고 {score}점", g["xml"]) and not named("새 기록", g["xml"]), f"the panel says {score} points at level 1; a first run beats nothing")
     check(lambda: saved() == f"1;{score};1;1", f"written down: {saved()}")
-    mark = log.mark(); way, _ = stroke(0.2); sh(f"input swipe {way[0]} {int(HIGH * .9)} {way[2]} {int(HIGH * .8)} 300"); time.sleep(1.5); check(not log.since(mark), "a finger beside the end panel does nothing")
+    mark = log.mark(); way, _ = stroke(0.2); sh(f"input swipe {way[0]} {int(HIGH * .9)} {way[2]} {int(HIGH * .8)} 300"); time.sleep(1.5); check(not log.since(mark) and (garden() or {}).get("panel") == "over", "a finger drawn beside the end panel does nothing: no new run, and the panel stays")
     mark = log.mark(); tap(g["go"]); said = log.wait("sling", 8, mark, after="again"); check(said is not None, "again"); t = Told(said)
     check(len(t.board.fruits()) == 43 and (t.level, t.score, t.left) == (1, 0, 6), "a new vine of five rows, with no points")
     check(lambda: (lambda g: g is not None and g["panel"] is None and (g["level"], g["score"]) == (1, 0) and not g["hint"])(garden()), "it waits, and how to play is no longer said")
