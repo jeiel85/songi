@@ -302,6 +302,7 @@ if __name__ == "__main__":
         mark = log.mark(); g = garden(); check(g is not None and "swap" in g, f"{what}: the next fruit is on the screen"); tap(g["swap"]); check(log.wait("swap", 5, mark) is not None, f"{what}: touching the next fruit changes the two about")
         check(lambda: (lambda g: g is not None and (g["now"], g["next"]) == (t.next, t.now))(garden()), f"{what}: and the screen says so"); t.now, t.next = t.next, t.now
 
+    sh("settings put secure immersive_mode_confirmations confirmed")  # the system's note about full screens would lie over the ad
     adb("install", "-r", DEBUG); log = Log()
     # Opened as a player opens it: the studio's mark, the title, and the pages of its menu.
     at = log.note(); sh("input keyevent 3"); sh(f"am force-stop {PKG}"); subprocess.run(["adb", "shell", f"run-as {PKG} sh -c 'rm -f shared_prefs/play.xml'"], check=True)
@@ -467,7 +468,7 @@ if __name__ == "__main__":
             if log.heard("ads between closed", 1, at): break
             sh("input keyevent 4"); time.sleep(3)
             if log.heard("ads between closed", 1, at): break
-            p = next((middle(b) for w, b in nodes(screen()) if "close" in w.lower() or "닫기" in w), None)
+            p = next((middle(b) for w, b in nodes(screen()) if "close" in w.lower() or "닫기" in w or w == "Got it"), None)
             if p: tap(p, 2)
         check(log.heard("ads between closed", 5, at) is not None, "the ad can be closed")
     said = log.wait("sling", 15, mark, after="again"); check(said is not None, "and the new run begins"); n = Told(said)
