@@ -162,6 +162,14 @@ if __name__ == "__main__":
                 self.take(.3); hit = next((" ".join(w) for w in self.side[since:] if any(" ".join(w).startswith(x) for x in words.split("|"))), None)
                 if hit is not None or time.time() >= end: return hit
 
+    def turn(way):
+        """Turns the emulator (1: on its side, 0: upright). Now and then it takes no notice: then it is asked again, and that is said."""
+        for k in range(6):
+            sh(f"settings put system accelerometer_rotation 0; settings put system user_rotation {way}; wm user-rotation lock {way} 2>/dev/null || true"); end = time.time() + 8
+            while time.time() < end:
+                m = re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", sh("dumpsys window displays")); time.sleep(1)
+                if m and (int(m[1]) in (1, 90)) == (way == 1): return
+            print("the emulator was asked again to turn", flush=True)
     def screen(tries=4):
         xml = sh("uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml 2>/dev/null; rm -f /data/local/tmp/u.xml")
         # Another app of the emulator that hangs puts its dialog over the game: it is told to wait. A screen that could not be read is read again.
@@ -444,8 +452,8 @@ if __name__ == "__main__":
         check(ok, f"{what}: the title's name and its menu are all on the screen, and none of it lies on another part ({t})"); time.sleep(1); shot(what.replace(" ", "-") + "-title")
     W0, H0 = WIDE, HIGH
     sh("wm size 720x1280; wm density 320"); time.sleep(2); WIDE, HIGH = 720, 1280; menu("a small phone"); whole("a small phone", 720, 1280)
-    sh("wm size reset; wm density reset; settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(3); WIDE, HIGH = H0, W0; time.sleep(9); menu("on its side"); whole("on its side", H0, W0)
-    sh("settings put system user_rotation 0"); time.sleep(3); sh("settings put system font_scale 1.3"); time.sleep(2); WIDE, HIGH = W0, H0; time.sleep(9); menu("large letters"); whole("large letters", W0, H0)
+    sh("wm size reset; wm density reset"); time.sleep(3); start(); turn(1); time.sleep(3); WIDE, HIGH = H0, W0; time.sleep(9); menu("on its side"); whole("on its side", H0, W0)
+    turn(0); time.sleep(3); sh("settings put system font_scale 1.3"); time.sleep(2); WIDE, HIGH = W0, H0; time.sleep(9); menu("large letters"); whole("large letters", W0, H0)
     sh("settings put system font_scale 1.0"); time.sleep(1); WIDE, HIGH = W0, H0; log.take(); log.lay = None; start(); check(lambda: log.take() or fits(), "upright again, the board lies on the screen"); lay = log.lay
 
     # With the ads on (Google's test ads). Whether one comes is up to the emulator's network: both answers are taken, but one has to come, and the game has to go on either way.
