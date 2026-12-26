@@ -54,7 +54,7 @@ class Taste(sound: Boolean, feel: Boolean, private val keep: (String, Boolean) -
  */
 @Composable
 fun App(best: Best, sound: Sounds, taste: Taste, shop: Shop, ads: Ads, save: () -> Unit, buy: () -> Unit, version: String, awake: Boolean = true, first: Screen = Screen.Logo,
-        seed: Int = 0, level: Int = 1, down: Int = 0, page: String = "", frozen: Boolean = false, tell: ((String) -> Unit)? = null) {
+        seed: Int = 0, level: Int = 1, down: Int = 0, page: String = "", frozen: Boolean = false, bars: (Boolean) -> Unit = {}, tell: ((String) -> Unit)? = null) {
     var screen by rememberSaveable { mutableStateOf(first) }
     var open by rememberSaveable { mutableStateOf(page) }
     // The run that is being played, or was left for the title; and whether the garden's first vine is still to come (the one tools/play.py may have asked for).
@@ -65,6 +65,8 @@ fun App(best: Best, sound: Sounds, taste: Taste, shop: Shop, ads: Ads, save: () 
     val view = LocalView.current
     val feel = remember(view) { { s: Shake -> if (taste.feel) view.shake(s) } }
 
+    // (Only the studio's mark lies on the dark: everywhere else the marks of the system's bars must be dark ones.)
+    LaunchedEffect(screen) { bars(screen != Screen.Logo) }
     if (tell != null) LaunchedEffect(screen, open) { tell("screen ${screen.name.lowercase()} ${if (screen == Screen.Title && open != "") open else "-"}") }
 
     AnimatedContent(screen, Modifier.fillMaxSize(), transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(220)) }, label = "screen") { s ->

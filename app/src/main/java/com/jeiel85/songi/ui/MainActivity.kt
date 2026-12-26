@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         best = Best(kept.getString("best", "").orEmpty())
         shop = PlayShop(this, kept, tell)
         // (Dark marks over the pale sky at the top and over the pale grass at the bottom.)
-        enableEdgeToEdge(SystemBarStyle.light(0, 0), SystemBarStyle.light(0, 0))
+        bars(false)
         // (A debug build can be started in the garden, on a vine of its own, for tools/play.py: --ei seed N, --ei level N, --ei down N for one that has come down N rows already;
         // and without ads, so that none comes between its touches: --ez ads false; or with a full-screen ad due after the very first game, to see one: --ez eager true.)
         val seed = if (tell != null) intent.getIntExtra("seed", 0) else 0
@@ -55,12 +55,14 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(lightColorScheme(primary = LEAF, onPrimary = Color.White, surface = PANEL, onSurface = INK)) {
                 App(
                     best, sound, taste, shop, ads, save = { kept.edit { putString("best", best.log) } }, buy = { shop.buy(this) }, version = version, awake = awake,
-                    first = if (seed != 0 || level != 1 || down != 0) Screen.Play else Screen.Logo, seed = seed, level = level, down = down, tell = tell,
+                    first = if (seed != 0 || level != 1 || down != 0) Screen.Play else Screen.Logo, seed = seed, level = level, down = down, bars = ::bars, tell = tell,
                 )
             }
         }
     }
     // (Coming back, Play is asked again what is owned: a purchase may have been made, or given back, meanwhile.)
+    /** The marks of the system's bars: dark ones, or light ones over the dark. */
+    private fun bars(dark: Boolean) = (if (dark) SystemBarStyle.light(0, 0) else SystemBarStyle.dark(0)).let { enableEdgeToEdge(it, it) }
     override fun onResume() { super.onResume(); resumed = true; awake = focused; if (asked) shop.ask(); asked = true }
     override fun onPause() { resumed = false; awake = false; super.onPause() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); focused = hasFocus; awake = resumed && focused }
