@@ -332,6 +332,11 @@ if __name__ == "__main__":
     tap(find("소리")); check(lambda: flag("sound") is True, "and on again"); tap(find("구매 복원")); time.sleep(2)
     x = screen(); check(any(shown(w, x) for w in closed) and not shown("광고를 지웠어요", x) and flag("noads") is not True, "asking Play again changes nothing: still not bought")
     check(shown("아직 기록이 없어요", x), "there is no record yet")
+    # The way to the privacy policy is at the page's foot: it opens the policy on the web, or writes out its address where nothing can open it.
+    sh(f"input swipe {WIDE // 2} {int(HIGH * .75)} {WIDE // 2} {int(HIGH * .3)} 400"); time.sleep(1); check(lambda: named("개인정보처리방침"), "the way to the privacy policy is there"); shot("0-settings-policy")
+    tap(find("개인정보처리방침")); check(lambda: not front() or shown("songi/privacy.html"), "it goes to the policy")
+    if not front(): sh("input keyevent 4")
+    check(lambda: front() and named("돌아가기"), "and the settings are still there after it")
     at = log.note(); tap(find("돌아가기")); check(log.heard("screen title -", 8, at) is not None, "the arrow closes the page")
     press("만든 이들", "screen title credits", "the credits"); check(lambda: shown("EL Studio") and shown("Google Mobile Ads SDK"), "who made it, and what it is made with"); shot("0-credits")
     at = log.note(); sh("input keyevent 4"); check(log.heard("screen title -", 8, at) is not None, "back closes it")

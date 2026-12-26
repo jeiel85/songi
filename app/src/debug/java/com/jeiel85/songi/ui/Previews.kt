@@ -1,21 +1,28 @@
 package com.jeiel85.songi.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jeiel85.songi.R
 import com.jeiel85.songi.core.*
 import com.jeiel85.songi.shop.NoAds
 import com.jeiel85.songi.shop.Offer
@@ -72,7 +79,7 @@ private fun Shell(first: Screen, page: String = "", best: String = "", offer: Of
     val sound = remember { object : Sounds { override fun shoot() {}; override fun bounce() {}; override fun land() {}; override fun pick(count: Int) {}; override fun fall(count: Int) {}; override fun lower() {}; override fun swap() {}; override fun clear() {}; override fun end() {} } }
     val shop = remember { object : Shop { override val offer = offer; override fun buy(activity: android.app.Activity) {}; override fun ask() {} } }
     MaterialTheme(lightColorScheme(primary = LEAF, onPrimary = Color.White, surface = PANEL, onSurface = INK)) {
-        App(remember { Best(best) }, sound, remember { Taste(true, true) { _, _ -> } }, shop, NoAds, {}, {}, "0.2.0", first = first, page = page, frozen = true)
+        App(remember { Best(best) }, sound, remember { Taste(true, true) { _, _ -> } }, shop, NoAds, {}, {}, "0.2.1", first = first, page = page, frozen = true)
     }
 }
 
@@ -102,3 +109,17 @@ private fun Going() {
 @Preview(widthDp = 411, heightDp = 914) @Composable fun MenuGoing() = Going()
 @Preview(widthDp = 914, heightDp = 411) @Composable fun MenuGoingWide() = Going()
 @Preview(widthDp = 320, heightDp = 480) @Composable fun MenuGoingSmall() = Going()
+
+// ---------------------------------------------------------------- the pictures of the store page (tools/store.sh)
+
+private const val PHONE = "spec:width=1080px,height=1920px,dpi=420"
+private const val COVER = "spec:width=1024px,height=500px,dpi=160"
+/** The wide picture at the head of the store page: the title's vine, and the name under it. */
+@Preview(device = COVER) @Composable fun StoreCover() = Box(Modifier.fillMaxSize()) {
+    Image(ImageBitmap.imageResource(R.drawable.title), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.96f)); Box(Modifier.align(BiasAlignment(0f, .9f))) { Name(150.dp, true) }
+}
+@Preview(device = PHONE) @Composable fun Store1() = Shell(Screen.Title)
+@Preview(device = PHONE) @Composable fun Store2() = Screen({ played(7, 2) }, best = { "1;1240;3;4" }, aim = Offset(-2.6f, -4f))
+@Preview(device = PHONE) @Composable fun Store3() = Picked()
+@Preview(device = PHONE) @Composable fun Store4() = Screen({ played(5, 10, 6, 3) }, best = { "1;1240;3;4" }, aim = Offset(2.2f, -4f))
+@Preview(device = PHONE) @Composable fun Store5() = Shell(Screen.Title, "how")

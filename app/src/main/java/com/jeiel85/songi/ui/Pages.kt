@@ -1,5 +1,7 @@
 package com.jeiel85.songi.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -26,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -37,11 +40,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import com.jeiel85.songi.R
 import com.jeiel85.songi.shop.Offer
 import com.jeiel85.songi.shop.Shop
 import com.jeiel85.songi.shop.Why
 
+private const val POLICY = "https://jeiel85.github.io/songi/privacy.html"
 private val PAPER = Color(0xFFF4F1DE)
 private val SKY = Color(0xFFDDEFFA)
 private val FAINT = Color(0xFF5F6B58)
@@ -170,7 +175,8 @@ fun Settings(taste: Taste, shop: Shop, best: Record, version: String, buy: () ->
         Text(if (best.runs > 0) "최고 ${best.most}점 · 판 ${best.level}까지 · ${best.runs}번 놀았어요" else "아직 기록이 없어요", Modifier.padding(top = 12.dp), fontSize = 15.sp, color = INK)
         TextButton({ asking = true }, Modifier.heightIn(min = 48.dp), enabled = best.runs > 0) { Text("기록 지우기", fontSize = 15.sp, color = if (best.runs > 0) RED else FAINT.copy(alpha = .5f)) }
     }
-    Text("버전 $version", Modifier.padding(top = 18.dp).fillMaxWidth(), fontSize = 13.sp, color = FAINT, textAlign = TextAlign.Center)
+    Policy()
+    Text("버전 $version", Modifier.fillMaxWidth(), fontSize = 13.sp, color = FAINT, textAlign = TextAlign.Center)
 
     if (asking) AlertDialog(
         onDismissRequest = { asking = false }, title = { Text("기록을 지울까요?") }, text = { Text("최고 점수와 놀이 횟수가 지워져요.") },
@@ -178,6 +184,13 @@ fun Settings(taste: Taste, shop: Shop, best: Record, version: String, buy: () ->
     )
 }
 
+/** The way to the privacy policy, which is a page on the web. Where nothing can open it, its address is written out to be read. */
+@Composable
+private fun Policy() {
+    val context = LocalContext.current; var bare by remember { mutableStateOf(false) }
+    TextButton({ try { context.startActivity(Intent(Intent.ACTION_VIEW, POLICY.toUri())) } catch (_: ActivityNotFoundException) { bare = true } }, Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp)) { Text("개인정보처리방침", fontSize = 15.sp, color = INK) }
+    if (bare) Text(POLICY, Modifier.padding(bottom = 10.dp).fillMaxWidth(), fontSize = 14.sp, color = INK, textAlign = TextAlign.Center)
+}
 @Composable
 private fun Toggle(name: String, on: Boolean, set: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Switch, onValueChange = set), verticalAlignment = Alignment.CenterVertically,

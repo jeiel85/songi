@@ -109,7 +109,7 @@ private val SKINS = listOf(Color(0xFF9A4DB8) to Color(0xFF5A2272), Color(0xFFFFB
 
 /** The game's name: a letter on each of four fruits, which drop into place one after the other. (The fruits are drawn here, plain: the game's own have faces, where the letters would be.) */
 @Composable
-private fun Name(side: Dp, frozen: Boolean) {
+internal fun Name(side: Dp, frozen: Boolean) {
     val letter = with(LocalDensity.current) { (side * .46f).toSp() }
     Row(Modifier.clearAndSetSemantics { contentDescription = "송이송이"; heading() }) {
         "송이송이".forEachIndexed { i, c ->
