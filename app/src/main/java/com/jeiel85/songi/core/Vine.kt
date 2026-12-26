@@ -252,6 +252,9 @@ class Best(saved: String = "") {
         }
     }
 
+    /** Forgets everything. */
+    fun wipe() { most = 0; level = 0; runs = 0 }
+
     /** A run ended with a score, at a level. Says whether the score beat the highest there was. */
     fun note(score: Int, at: Int): Boolean { val beat = runs > 0 && score > most; runs++; most = max(most, score); level = max(level, at); return beat }
 

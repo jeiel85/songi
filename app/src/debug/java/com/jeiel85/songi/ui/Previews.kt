@@ -1,6 +1,15 @@
 package com.jeiel85.songi.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -8,6 +17,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.jeiel85.songi.core.*
+import com.jeiel85.songi.shop.NoAds
+import com.jeiel85.songi.shop.Offer
+import com.jeiel85.songi.shop.Shop
+import com.jeiel85.songi.shop.Why
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -17,7 +30,7 @@ private fun Screen(at: () -> Vine, best: (Vine) -> String = { "" }, open: String
     val sound = remember { object : Sounds { override fun shoot() {}; override fun bounce() {}; override fun land() {}; override fun pick(count: Int) {}; override fun fall(count: Int) {}; override fun lower() {}; override fun swap() {}; override fun clear() {}; override fun end() {} } }
     MaterialTheme(lightColorScheme(primary = LEAF, onPrimary = Color.White, surface = PANEL, onSurface = INK)) {
         val v = remember { at() }
-        Garden(remember { Best(best(v)) }, sound, true, {}, {}, open = open, at = v, aim = aim, going = remember { going(v) }, record = record, frozen = true)
+        Garden(remember { Best(best(v)) }, sound, true, {}, {}, open = open, at = v, aim = aim, going = remember { going(v) }, record = record, frozen = true, leave = {})
     }
 }
 
@@ -52,3 +65,40 @@ private fun lost(seed: Int, level: Int): Vine { val v = played(seed, 12, level, 
 @Preview(widthDp = 411, heightDp = 914) @Composable fun Rules() = Screen({ Vine(7) }, open = "rules")
 @Preview(widthDp = 914, heightDp = 411) @Composable fun Wide() = Screen({ played(7, 6, 2) }, best = { "1;1240;3;4" }, aim = Offset(2.2f, -4f))
 @Preview(widthDp = 320, heightDp = 480) @Composable fun Small() = Screen({ played(3, 8) }, aim = Offset(-1.5f, -4f))
+
+/** The screens around the garden. A shop that says what it is told to, and no ads: neither can be had where the pictures are drawn. */
+@Composable
+private fun Shell(first: Screen, page: String = "", best: String = "", offer: Offer = Offer.Closed(Why.NotOnSale)) {
+    val sound = remember { object : Sounds { override fun shoot() {}; override fun bounce() {}; override fun land() {}; override fun pick(count: Int) {}; override fun fall(count: Int) {}; override fun lower() {}; override fun swap() {}; override fun clear() {}; override fun end() {} } }
+    val shop = remember { object : Shop { override val offer = offer; override fun buy(activity: android.app.Activity) {}; override fun ask() {} } }
+    MaterialTheme(lightColorScheme(primary = LEAF, onPrimary = Color.White, surface = PANEL, onSurface = INK)) {
+        App(remember { Best(best) }, sound, remember { Taste(true, true) { _, _ -> } }, shop, NoAds, {}, {}, "0.2.0", first = first, page = page, frozen = true)
+    }
+}
+
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Mark() = Shell(Screen.Logo)
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Menu() = Shell(Screen.Title)
+@Preview(widthDp = 411, heightDp = 914) @Composable fun MenuBest() = Shell(Screen.Title, best = "1;1240;3;4")
+@Preview(widthDp = 411, heightDp = 914) @Composable fun HowTo() = Shell(Screen.Title, "how")
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Setting() = Shell(Screen.Title, "settings", best = "1;1240;3;4")
+@Preview(widthDp = 411, heightDp = 914) @Composable fun SettingSale() = Shell(Screen.Title, "settings", best = "1;1240;3;4", offer = Offer.Open("₩2,500"))
+@Preview(widthDp = 411, heightDp = 914) @Composable fun SettingOwned() = Shell(Screen.Title, "settings", offer = Offer.Owned)
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Credit() = Shell(Screen.Title, "credits")
+@Preview(widthDp = 914, heightDp = 411) @Composable fun MenuWide() = Shell(Screen.Title, best = "1;1240;3;4")
+@Preview(widthDp = 320, heightDp = 480) @Composable fun MenuSmall() = Shell(Screen.Title, best = "1;1240;3;4")
+@Preview(widthDp = 411, heightDp = 914, fontScale = 1.5f) @Composable fun MenuLarge() = Shell(Screen.Title, best = "1;1240;3;4")
+@Preview(widthDp = 411, heightDp = 914) @Composable fun Paused() = Screen({ played(7, 5, 3) }, best = { "1;1240;3;4" }, open = "pause")
+
+/** The title with a run left unfinished, and a band where the ad would be (drawn grey here: there are no ads where the pictures are made). */
+@Composable
+private fun Going() {
+    val ads = remember { object : com.jeiel85.songi.shop.Ads {
+        override val on = true
+        @Composable override fun Banner(modifier: Modifier) = Box(modifier.fillMaxWidth().height(60.dp).background(Color(0x66000000)), contentAlignment = Alignment.Center) { Text("광고 자리", color = Color.White, fontSize = 13.sp) }
+        override fun finished() {}; override fun between(then: () -> Unit) = then()
+    } }
+    MaterialTheme(lightColorScheme(primary = LEAF, onPrimary = Color.White, surface = PANEL, onSurface = INK)) { Title(Record(1240, 3, 4), true, ads, true, {}, {}, {}) }
+}
+@Preview(widthDp = 411, heightDp = 914) @Composable fun MenuGoing() = Going()
+@Preview(widthDp = 914, heightDp = 411) @Composable fun MenuGoingWide() = Going()
+@Preview(widthDp = 320, heightDp = 480) @Composable fun MenuGoingSmall() = Going()

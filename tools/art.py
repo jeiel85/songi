@@ -37,6 +37,9 @@ for name in TOYS:
     box = box.resize((256, 256), Image.LANCZOS); out = RES / f"{name}.webp"; box.save(out, "WEBP", quality=90, method=6); made.append(box); parts.append(r / half)
     print(f"{name}: ground #{int(ground[0]):02X}{int(ground[1]):02X}{int(ground[2]):02X}, ball {r / half:.3f} of half the picture, {out.stat().st_size // 1024} KB")
 print("val BALL = floatArrayOf(" + ", ".join(f"{p:.3f}f" for p in parts) + ")")
+# The picture behind the title screen: as it is, only smaller.
+title = Image.open(ART / "title.png").convert("RGB").resize((800, 1200), Image.LANCZOS); out = RES / "title.webp"; title.save(out, "WEBP", quality=84, method=6)
+print(f"title: {out.stat().st_size // 1024} KB")
 if "--preview" in sys.argv:
     # Laid on a light and on a dark ground, with the ball's circle drawn in, to see the cut edges and the middles.
     from PIL import ImageDraw
