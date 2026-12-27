@@ -56,7 +56,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
     private var placed = ""
     private var told = ""
     /** Pictures still to be got ready while the studio's mark is up, so that nothing stutters later. */
-    private val waiting = ArrayDeque(listOf("title", "logo", "bar", "slab", "bubble", "back", "crate", "sling", "branch") + List(12) { "fruit$it" } + List(6) { "farmer$it" } + List(6) { "bit$it" } + List(12) { "tool$it" } + List(GUESTS) { "guest$it" })
+    internal val waiting = ArrayDeque(listOf("title", "logo", "bar", "slab", "bubble", "back", "crate", "sling", "branch") + List(12) { "fruit$it" } + List(6) { "farmer$it" } + List(6) { "bit$it" } + List(12) { "tool$it" } + List(GUESTS) { "guest$it" })
 
     override fun create() {
         kit = Kit(); ears = Ears(host); ui = Ui(kit, ears); save = Save(host.read("save"))
