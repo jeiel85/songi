@@ -7,7 +7,7 @@ import kotlin.math.min
 
 /** A fruit that has left the vine. It swells to its own size as it falls. `turn` is in radians. */
 class Body(val id: Int, var kind: Int, var x: Float, var y: Float, var vx: Float, var vy: Float, var r: Float) {
-    var age = 0f; var turn = 0f; var px = x; var py = y
+    var age = 0f; var turn = 0f; var px = x; var py = y; var was = 0f
     /** How long it has stuck out of the basket. */
     var over = 0f
     /** Just been hit: 1 → 0, for the look. */
@@ -27,7 +27,7 @@ class Basket {
         blow = 0f
         for (b in fruit) {
             b.age += dt; b.knock = max(0f, b.knock - dt * 5f); if (b.r != b.full) b.r = if (b.r < b.full) min(b.full, b.r + dt * 2.6f) else max(b.full, b.r - dt * 2.6f)
-            b.vy += Rules.GRAVITY * dt; b.px = b.x; b.py = b.y; b.x += b.vx * dt; b.y += b.vy * dt
+            b.vy += Rules.GRAVITY * dt; b.px = b.x; b.py = b.y; b.was = hypot(b.vx, b.vy); b.x += b.vx * dt; b.y += b.vy * dt
         }
         if (pull > 0f) for (i in fruit.indices) for (j in 0 until i) { val a = fruit[i]; val b = fruit[j]; if (a.kind == b.kind && a.kind < HONEY && a.y < Rules.RIM + 1 && b.y < Rules.RIM + 1) { val dx = b.x - a.x; val dy = b.y - a.y; val d = hypot(dx, dy); if (d < a.r + b.r + 1.6f && d > .01f) { val f = pull * dt; a.vx += dx / d * f; b.vx -= dx / d * f; a.x += dx / d * f * dt; b.x -= dx / d * f * dt } } }
         repeat(5) { round ->
@@ -45,7 +45,8 @@ class Basket {
         for (b in fruit) {
             val vx = (b.x - b.px) / dt; val vy = (b.y - b.py) / dt; val floor = b.y < b.r + .02f
             b.vx = vx * if (floor) .985f else .997f; b.vy = if (vy > 0f && b.vy < 0f) min(vy * .3f, 5f) else vy
-            val v = hypot(b.vx, b.vy); if (v > 24f) { b.vx *= 24f / v; b.vy *= 24f / v }
+            // (Being pushed out of one another turns fruits aside, but must not fire them off.)
+            val v = hypot(b.vx, b.vy); val most = min(24f, b.was + 2f); if (v > most) { b.vx *= most / v; b.vy *= most / v }
             if (floor) b.turn -= b.vx * dt / b.r
         }
     }

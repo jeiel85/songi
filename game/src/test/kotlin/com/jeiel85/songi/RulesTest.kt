@@ -51,8 +51,12 @@ class RulesTest {
         }
     }
     @Test fun twoOfAKindBecomeOneBigger() {
-        val b = Basket(); b.fruit += Body(1, 0, 4f, 1f, 0f, 0f, .34f); b.fruit += Body(2, 0, 4.5f, 1f, 0f, 0f, .34f); assertNull("not before they are ripe", b.pair()); repeat(12) { b.step(dt, 0f) }; assertNotNull(b.pair())
+        val b = Basket(); b.fruit += Body(1, 0, 4f, .34f, 0f, 0f, .34f); b.fruit += Body(2, 0, 4.1f, 1.02f, 0f, 0f, .34f); assertNull("not before they are ripe", b.pair()); var n = 0; while (b.pair() == null && n < 60) { b.step(dt, 0f); n++ }; assertTrue("after $n steps", n in (Rules.RIPENS / dt).toInt()..20)
         b.fruit[1].kind = 1; assertNull("different kinds stay apart", b.pair()); b.fruit[1].kind = HONEY; assertNotNull("honey goes with any", b.pair())
+    }
+    @Test fun fruitsPutIntoOneAnotherDoNotFlyOff() {
+        val b = Basket(); b.fruit += Body(1, 7, 5f, 1.3f, 0f, 0f, 1.33f); repeat(6) { b.fruit += Body(2 + it, 0, 4.4f + it * .2f, 1.6f, 0f, 0f, .34f) }
+        repeat(90) { b.step(dt, 0f); for (f in b.fruit) assertTrue("${f.y} ${f.vy}", f.y < Rules.RIM && f.vy < 8f) }
     }
     @Test fun aFullBasketComesToRestInside() {
         val b = Basket(); repeat(40) { b.fruit += Body(it, it % 5, 1f + it % 9, 2f + it * .5f, 0f, 0f, .4f) }; repeat(600) { b.step(dt, 0f) }
