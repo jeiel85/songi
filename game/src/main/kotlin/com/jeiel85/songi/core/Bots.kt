@@ -18,6 +18,13 @@ private fun worth(run: Run, angle: Float): Float {
 }
 private fun weight(k: Int) = if (k >= HONEY) 1.5f else .6f + (1 shl k) * .12f
 
+/** The best of so many shots at random. */
+fun best(run: Run, looks: Int, rng: Random): Float { var top = -1e9f; var at = 0f; repeat(looks) { val a = rng.nextFloat() * 2.6f - 1.3f; val w = worth(run, a); if (w > top) { top = w; at = a } }; return at }
+/** Plays quickly until the guest is served (or the run is lost) and lets the next one in: for pictures of later guests. */
+fun serve(run: Run, rng: Random) {
+    var rest = 0f; while (run.phase == Phase.PLAY) { run.step(1f / 60); rest += 1f / 60; run.events.clear(); if (run.air == NONE && rest > 1.3f) { rest = 0f; run.fire(best(run, 30, rng)) } }
+    if (run.phase == Phase.SERVED) { repeat(120) { run.step(1f / 60); run.events.clear() }; run.take(run.offer().firstOrNull()); run.serve() }
+}
 fun play(bot: Bot, seed: Int, most: Int = 40): Played {
     val rng = Random(seed); val run = Run(seed); var t = 0f; val dt = 1f / 60; var fruits = 0; var guests = 0; val chains = ArrayList<Int>(); var last = 0; var full = 0.0; var ticks = 0
     fun tick() { run.step(dt); t += dt; ticks++; full += run.basket.fruit.sumOf { (it.r * it.r * 3.14f).toDouble() }; for (e in run.events) if (e is Event.Off) fruits++; run.events.clear(); if (run.chain < last && last > 1) chains += last; last = run.chain }

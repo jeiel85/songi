@@ -4,4 +4,4 @@ dependencyResolutionManagement {
   repositories { google(); mavenCentral() }
 }
 rootProject.name = "songi"
-include(":app", ":game")
+include(":app", ":game", ":desktop")

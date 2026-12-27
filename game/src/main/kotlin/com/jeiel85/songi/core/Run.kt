@@ -35,7 +35,7 @@ class Dice(private var s: Long) : Random() { override fun nextBits(bitCount: Int
 class Look(val way: FloatArray, val end: Spot?, val x: Float, val y: Float)
 
 /** A run: guest after guest, until the vine is down to the line. */
-class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size)) {
+class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size), private val gear: IntArray = IntArray(Gear.entries.size)) {
     private var dice = Dice(seed * 1_000_003L)
     var stage = 1; private set
     var vine = Vine(); private set
@@ -63,18 +63,23 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size)) {
     var bestChain = 0; private set
     var merges = 0; private set
     var given = 0; private set
+    /** How often the basket can still be shaken. */
+    var shakes = 0; private set
+    /** Coins earned in this run. */
+    var purse = 0; private set
     private var ids = 0
     private var bees = 0; private var bows = 0; private var spill = 0f
     private var revived = false
     val events = ArrayList<Event>()
-    val patience get() = Rules.patience(stage) + this[Tool.PATIENCE]
+    val patience get() = Rules.patience(stage) + this[Tool.PATIENCE] + if (stage <= this[Gear.ALMANAC]) 1 else 0
     operator fun get(t: Tool) = tools[t.ordinal]
+    operator fun get(g: Gear) = gear[g.ordinal]
 
-    init { repeat(Rules.rows(1)) { vine.grow(vine.sprout(1, dice, honey())) }; vine.slide = 0f; wants = order(1, dice); waits = patience; load = draw(); next = draw() }
+    init { repeat(this[Gear.KEEPSAKE]) { take(offer().firstOrNull()) }; shakes = 1 + this[Gear.APRON]; repeat(Rules.rows(1)) { vine.grow(vine.sprout(1, dice, honey())) }; vine.slide = 0f; wants = order(1, dice); waits = patience; load = draw(); next = draw() }
     private fun honey() = .025f + this[Tool.HONEY] * .02f
 
-    fun copy(): Run { val o = Run(seed, tools.copyOf()); o.dice = dice.copy(); o.stage = stage; o.vine = vine.copy(); o.basket = basket.copy(); o.phase = phase; o.score = score; o.shots = shots; o.wants = wants.copyOf(); o.load = load; o.next = next; o.heavy = heavy; o.air = air; o.ax = ax; o.ay = ay; o.big = big; o.adx = adx; o.ady = ady; o.carry = carry
-        o.waits = waits; o.chain = chain; o.link = link; o.bestChain = bestChain; o.merges = merges; o.given = given; o.ids = ids; o.bees = bees; o.bows = bows; o.spill = spill; o.revived = revived; return o }
+    fun copy(): Run { val o = Run(seed, IntArray(tools.size), gear); tools.copyInto(o.tools); o.dice = dice.copy(); o.stage = stage; o.vine = vine.copy(); o.basket = basket.copy(); o.phase = phase; o.score = score; o.shots = shots; o.wants = wants.copyOf(); o.load = load; o.next = next; o.heavy = heavy; o.air = air; o.ax = ax; o.ay = ay; o.big = big; o.adx = adx; o.ady = ady; o.carry = carry
+        o.waits = waits; o.chain = chain; o.link = link; o.bestChain = bestChain; o.merges = merges; o.given = given; o.ids = ids; o.shakes = shakes; o.purse = purse; o.bees = bees; o.bows = bows; o.spill = spill; o.revived = revived; return o }
 
     /** The sling gets kinds that are still on the vine, mostly such as can be reached. */
     private fun draw(): Int {
@@ -88,7 +93,7 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size)) {
     /** Gives it back. */
     fun lower() { if (heavy == NONE) return; basket.fruit += Body(ids++, heavy, Rules.SLING_X, Rules.RIM, 0f, 0f, Rules.SIZE[heavy] * .8f); heavy = NONE }
 
-    private fun reach(kind: Int) = (Rules.REACH + (kind - Rules.HEAVY) * Rules.GROW) * (1 + .2f * this[Tool.BLAST])
+    private fun reach(kind: Int) = (Rules.REACH + (kind - Rules.HEAVY) * Rules.GROW) * (1 + .2f * this[Tool.BLAST] + .06f * this[Gear.STRAP])
     /** Where a shot at `angle` (0 is straight up, right is positive) would go. */
     fun look(angle: Float): Look {
         val pts = ArrayList<Float>(); var x = Rules.SLING_X; var y = Rules.SLING_Y; pts += x; pts += y; val a = angle.coerceIn(-1.4f, 1.4f); var dx = sin(a); val dy = cos(a); val s = Rules.STEP; val wall = if (heavy != NONE) .7f else .45f
@@ -104,6 +109,13 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size)) {
         val a = angle.coerceIn(-1.4f, 1.4f); big = heavy != NONE; if (big) { air = heavy; heavy = NONE } else { air = load; load = next; next = draw() }
         ax = Rules.SLING_X; ay = Rules.SLING_Y; adx = sin(a); ady = cos(a); carry = 0f; shots++; waits--; events += Event.Shot(air); return true
     }
+
+    /** Shakes the basket: everything in it jumps and finds new neighbours. */
+    fun shake(): Boolean {
+        if (phase != Phase.PLAY || shakes <= 0 || basket.fruit.none { it.y < Rules.RIM }) return false
+        shakes--; for (b in basket.fruit) if (b.y < Rules.RIM + 1) { b.vx += (dice.nextFloat() - .5f) * 15f; b.vy += 6f + dice.nextFloat() * 5f; b.y += .02f }; return true
+    }
+    fun moreShakes(n: Int) { shakes += n }
 
     private fun fall(x: Float, y: Float, kind: Int, push: Float = 1.6f) {
         if (kind == KNOT) { events += Event.Dust(x, y); score += 15; return }
@@ -159,7 +171,7 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size)) {
         val honey = a.kind == HONEY || b.kind == HONEY; val from = if (a.kind == HONEY) b.kind else a.kind; if (a.kind == HONEY && b.kind == HONEY) { basket.fruit.remove(b); return }
         basket.fruit.remove(a); basket.fruit.remove(b); val x = if (honey) (if (a.kind == HONEY) b.x else a.x) else (a.x + b.x) / 2; val y = if (honey) (if (a.kind == HONEY) b.y else a.y) else (a.y + b.y) / 2
         chain++; link = Rules.LINKED; bestChain = max(bestChain, chain); merges++
-        if (from == Fruit.WATERMELON.ordinal) { val s = 5000 * chain; score += s; events += Event.Jackpot(x, y); events += Event.Merge(x, y, from, chain, s); basket.shove(x, y, 5f, 14f); val l = ArrayList<Spot>(); vine.each { r, c, _ -> l += Spot(r, c) }; off(l); repeat(Rules.rows(stage) - 1) { grow() }; return }
+        if (from == Fruit.WATERMELON.ordinal) { val s = 5000 * chain; score += s; purse += 50; events += Event.Jackpot(x, y); events += Event.Merge(x, y, from, chain, s); basket.shove(x, y, 5f, 14f); val l = ArrayList<Spot>(); vine.each { r, c, _ -> l += Spot(r, c) }; off(l); repeat(Rules.rows(stage) - 1) { grow() }; return }
         val k = from + 1; val s = Rules.WORTH[k] * chain; score += s
         basket.fruit += Body(ids++, k, x, y, (a.vx + b.vx) / 2, (a.vy + b.vy) / 2 + 3.4f, max(a.r, b.r)).also { it.knock = 1f; it.turn = a.turn }
         events += Event.Merge(x, y, k, chain, s); basket.shove(x, y, Rules.SIZE[k] + .6f, 1.5f + k * .35f)
@@ -169,7 +181,7 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size)) {
         if (phase != Phase.PLAY) return
         val b = basket.fruit.firstOrNull { it.kind < HONEY && wants[it.kind] > 0 && it.age > .3f && it.y < Rules.RIM + .5f } ?: return
         basket.fruit.remove(b); wants[b.kind]--; given++; score += Rules.WORTH[b.kind]; events += Event.Given(b.x, b.y, b.kind, wants.sum())
-        if (wants.sum() == 0) { phase = Phase.SERVED; events += Event.Served; harvest() }
+        if (wants.sum() == 0) { purse += pay(stage); phase = Phase.SERVED; events += Event.Served; harvest() }
     }
     /** The guest helps: the lowest rows all come down at once. */
     private fun harvest() { val l = ArrayList<Spot>(); val from = vine.size - Rules.harvest(stage); vine.each { r, c, _ -> if (r >= from) l += Spot(r, c) }; off(l) }
@@ -183,12 +195,13 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size)) {
     fun offer(): List<Tool> = Tool.entries.filter { this[it] < it.most }.shuffled(dice).take(3)
     fun take(t: Tool?) { if (t != null) tools[t.ordinal]++ }
     /** The next guest. */
-    fun serve() { check(phase == Phase.SERVED); stage++; wants = order(stage, dice); phase = Phase.PLAY; waits = patience; while (vine.size < Rules.rows(stage)) grow(); val k = vine.kinds; if (load < HONEY && load !in k) load = draw(); if (next < HONEY && next !in k) next = draw() }
+    fun serve() { check(phase == Phase.SERVED); stage++; shakes = max(shakes, minOf(shakes + 1, 3 + this[Gear.APRON])); wants = order(stage, dice); phase = Phase.PLAY; waits = patience; while (vine.size < Rules.rows(stage)) grow(); val k = vine.kinds; if (load < HONEY && load !in k) load = draw(); if (next < HONEY && next !in k) next = draw() }
     val canRevive get() = phase == Phase.LOST && !revived
     /** Going on after the end: the lower half of the vine falls into the basket. */
     fun revive() { check(canRevive); revived = true; phase = Phase.PLAY; val l = ArrayList<Spot>(); val from = vine.size - 6; vine.each { r, c, _ -> if (r >= from) l += Spot(r, c) }; off(l); waits = patience + 1 }
 
     companion object {
+        fun pay(stage: Int) = 5 + 2 * stage
         /** What the guest of a stage asks for. */
         fun order(stage: Int, dice: Random): IntArray {
             val w = IntArray(Fruit.entries.size); val p = Fruit.PEACH.ordinal
