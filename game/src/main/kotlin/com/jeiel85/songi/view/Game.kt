@@ -148,9 +148,9 @@ class Game(private val host: Host) : ApplicationAdapter() {
     private fun cover(name: String, alpha: Float) { val p = kit.picture(name); val k = max(ui.w / p.regionWidth, ui.h / p.regionHeight); kit.draw(p, ui.w / 2, ui.h / 2, p.regionWidth * k, p.regionHeight * k, 0f, Color.WHITE, alpha) }
 
     private fun title() {
-        val p = kit.picture("title"); val broad = ui.w > ui.h * .72f; val pw = if (broad) ui.w * 1.02f else max(11.6f, ui.h * p.regionWidth / p.regionHeight); val ph = pw * p.regionHeight / p.regionWidth
+        val p = kit.picture("title"); val broad = ui.w > ui.h * .72f; val pw = if (broad) ui.w * 1.02f else ui.w * 1.24f; val ph = pw * p.regionHeight / p.regionWidth
         // The picture stands on the lower edge; above it, on tall screens, its foliage goes on, turned over. (On a screen nearly as wide as high its lower part is left out.)
-        val foot = if (broad) (ui.h - ph) * .62f else 0f; val x = ui.w / 2 + if (broad) 0f else (pw - ui.w) * .06f
+        val foot = if (broad) (ui.h - ph) * .62f else 0f; val x = ui.w / 2 + if (broad) 0f else (pw - ui.w) * .22f
         kit.draw(p, x, foot + ph / 2, pw, ph); val gap = ui.h - foot - ph
         if (gap > 0) { val part = min(.25f, gap / ph); val leaves = TextureRegion(p, 0, 0, p.regionWidth, (p.regionHeight * part).toInt()); kit.draw(leaves, x, foot + ph + gap / 2 - .02f, -pw, -gap - .04f) }
         kit.batch.setColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, .8f); kit.batch.draw(kit.fade, 0f, ui.h - 5.2f, ui.w, 5.2f); kit.batch.draw(kit.fade, 0f, 6.4f, ui.w, -6.4f)

@@ -58,7 +58,7 @@ class Ui(val kit: Kit, private val feel: Feel) {
     fun round(id: String, cx: Float, cy: Float, r: Float, act: () -> Unit, sign: (Float, Float, Float) -> Unit) {
         val p = spot(id, cx - r, cy - r, 2 * r, 2 * r, act); val k = r * (1 - p * .08f); kit.draw(kit.disc, cx, cy, k * 2, k * 2, 0f, Ink.NIGHT, .55f); sign(cx, cy, k)
     }
-    fun panel(cx: Float, cy: Float, wide: Float, tall: Float, color: Color = Ink.CREAM) { kit.draw(kit.picture("slab"), cx + .08f, cy - .14f, wide, tall, 0f, Ink.NIGHT, .6f); kit.draw(kit.picture("slab"), cx, cy, wide, tall, 0f, color) }
+    fun panel(cx: Float, cy: Float, wide: Float, tall: Float, color: Color = Ink.CREAM) { val p = kit.picture(if (wide > tall * 2.2f) "bar" else "slab"); kit.draw(p, cx + .08f, cy - .14f, wide, tall, 0f, Ink.NIGHT, .6f); kit.draw(p, cx, cy, wide, tall, 0f, color) }
     fun fit(name: String, cx: Float, cy: Float, wide: Float, tall: Float, color: Color = Color.WHITE, alpha: Float = 1f, turn: Float = 0f) { val p = kit.picture(name); val k = min(wide / p.regionWidth, tall / p.regionHeight); kit.draw(p, cx, cy, p.regionWidth * k, p.regionHeight * k, turn, color, alpha) }
     fun title(s: String, x: Float, y: Float, size: Float, color: Color = Ink.PAPER, align: Int = Align.center, alpha: Float = 1f, within: Float = 0f, shade: Color? = null) = kit.write(s, x, y, size, px, color, align, true, alpha, shade, within)
     fun words(s: String, x: Float, y: Float, size: Float, color: Color = Ink.PAPER, align: Int = Align.center, alpha: Float = 1f, within: Float = 0f) = kit.write(s, x, y, size, px, color, align, false, alpha, null, within)

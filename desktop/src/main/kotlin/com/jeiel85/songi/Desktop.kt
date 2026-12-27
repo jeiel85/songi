@@ -75,7 +75,7 @@ private fun pages(out: String, config: Lwjgl3ApplicationConfiguration) {
             fun shot(name: String, after: Float = 1f) { wait(after); shoot(buffer, "$out/%02d-$name.png".format(n++)) }
             shot("logo", .7f); wait(1.7f); shot("title")
             for (o in listOf(Over.SHED, Over.BOOK, Over.SETTINGS, Over.HOW, Over.CREDITS)) { game.show(o); shot(o.name.lowercase(), .3f) }
-            game.show(Over.NONE); game.ui.tap("게임 시작"); wait(.3f); var t = 0f; while (game.over != Over.TOOLS && t < 90f) { wait(.5f, true); t += .5f }; shot("tools", 1.2f)
+            game.show(Over.NONE); wait(.1f); game.ui.tap("게임 시작"); wait(.3f); var t = 0f; while (game.over != Over.TOOLS && t < 90f) { wait(.5f, true); t += .5f }; shot("tools", 1.2f)
             game.ui.tap(game.ui.places.split("|").map { it.substringBefore(":") }.first { it !in listOf("멈춤", "다시 뽑기", "흔들기") }); wait(1.4f); game.show(Over.PAUSE); shot("pause", .3f); game.show(Over.NONE)
             val run: Run = game.field!!.run; t = 0f; while (run.phase != Phase.LOST && t < 200f) { game.field!!.touch(if (run.shots % 2 == 0) 9.9f else .1f, 7.5f); game.field!!.lift(); wait(.8f); t += .8f; if (game.over == Over.TOOLS) { wait(.8f); game.ui.places.split("|").map { it.substringBefore(":") }.firstOrNull { it !in listOf("멈춤", "다시 뽑기", "흔들기") }?.let { game.ui.tap(it) }; wait(1f) } }
             shot("lost", 2.2f); game.ui.tap("끝내기"); shot("result", 1.4f); println("$n pages"); buffer.dispose(); Gdx.app.exit()

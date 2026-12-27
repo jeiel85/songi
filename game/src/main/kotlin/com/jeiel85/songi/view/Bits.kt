@@ -22,7 +22,7 @@ class Bits(private val kit: Kit) {
         put(Bit(kit.disc, x + way(-spread, spread), y + way(-spread, spread), MathUtils.cosDeg(a) * v, MathUtils.sinDeg(a) * v + force * .3f, size * way(.1f, .3f), way(.35f, .8f), if (r.nextInt(4) == 0) Ink.PAPER else color, 0f, 0f, -30f, .3f, 0f, true, true))
     }
     /** A blot that opens and dries. */
-    fun splash(x: Float, y: Float, size: Float, color: Color) = put(Bit(kit.puff[r.nextInt(4)], x, y, 0f, 0f, size, .3f, color, way(0f, 360f), 0f, 0f, 0f, .7f, false, false))
+    fun splash(x: Float, y: Float, size: Float, color: Color) = put(Bit(kit.rough, x, y, 0f, 0f, size * .8f, .2f, color, way(0f, 360f), 0f, 0f, 0f, .6f, false, false))
     fun dust(x: Float, y: Float, count: Int, force: Float, size: Float = 1f, color: Color = Ink.SOIL) = repeat(count) {
         val a = way(0f, 360f); val v = force * way(.2f, 1f); put(Bit(kit.puff[r.nextInt(4)], x, y, MathUtils.cosDeg(a) * v, MathUtils.sinDeg(a) * v * .6f, size * way(.3f, .7f), way(.3f, .7f), color, way(0f, 360f), way(-60f, 60f), 1f, 3f, .9f, false, false))
     }
