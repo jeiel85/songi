@@ -1,0 +1,48 @@
+package com.jeiel85.songi.core
+
+import kotlin.math.hypot
+import kotlin.random.Random
+
+/** Plays by itself, to see how hard the game is and whether aiming matters. */
+enum class Bot(val looks: Int, val pause: Float) { /** Shoots anywhere. */ MASH(1, .7f), /** Looks at a few shots and takes the best. */ CASUAL(4, 1.2f), /** Looks at many, and uses the big fruits. */ SKILLED(26, 1.5f) }
+
+class Played(val guests: Int, val shots: Double, val seconds: Double, val each: Double, val merges: Double, val chain: Int, val score: Int, val chains: Double, val full: Double)
+
+/** How much would come off, small fruits counting little, and hanging lower counting against it. */
+private fun worth(run: Run, angle: Float): Float {
+    val l = run.look(angle); val v = run.vine.copy(); val hit = LinkedHashSet<Spot>()
+    if (run.heavy != NONE) { val reach = Rules.REACH + (run.heavy - Rules.HEAVY) * Rules.GROW; v.each { r, c, _ -> if (hypot(v.x(r, c) - l.x, v.y(r) - l.y) < reach + .35f) hit += Spot(r, c) } }
+    else { val s = l.end ?: return -9f; if (run.load == RAINBOW) return 6f + s.row * .1f; v[s.row, s.col] = run.load; val g = v.group(s, run.load); if (g.size >= 3) hit += g else return -(18f - v.y(s.row)) * .25f + if (g.size == 2) 1f else 0f }
+    var w = 0f; for (s in hit) { w += weight(v[s.row, s.col]); v[s.row, s.col] = NONE }; for (s in v.loose()) w += weight(v[s.row, s.col]) + .4f
+    return w
+}
+private fun weight(k: Int) = if (k >= HONEY) 1.5f else .6f + (1 shl k) * .12f
+
+fun play(bot: Bot, seed: Int, most: Int = 40): Played {
+    val rng = Random(seed); val run = Run(seed); var t = 0f; val dt = 1f / 60; var fruits = 0; var guests = 0; val chains = ArrayList<Int>(); var last = 0; var full = 0.0; var ticks = 0
+    fun tick() { run.step(dt); t += dt; ticks++; full += run.basket.fruit.sumOf { (it.r * it.r * 3.14f).toDouble() }; for (e in run.events) if (e is Event.Off) fruits++; run.events.clear(); if (run.chain < last && last > 1) chains += last; last = run.chain }
+    while (guests < most) {
+        var rest = 0f
+        while (run.phase == Phase.PLAY) {
+            tick(); rest += dt; if (run.air != NONE || rest < bot.pause || t > 7200f) { if (t > 7200f) error("a run without end: seed $seed"); continue }; rest = 0f
+            if (bot == Bot.SKILLED && run.heavy == NONE && (run.vine.lowest < Rules.LINE + 2.6f || rng.nextInt(4) == 0)) run.basket.fruit.filter { it.kind in Rules.HEAVY until HONEY }.minByOrNull { it.kind }?.let { run.lift(it) }
+            var at = rng.nextFloat() * 2.4f - 1.2f
+            if (bot != Bot.MASH) { var top = -1e9f; repeat(bot.looks) { val a = rng.nextFloat() * 2.6f - 1.3f; val w = worth(run, a); if (w > top) { top = w; at = a } }
+                if (bot == Bot.SKILLED && run.heavy == NONE && top < 1.5f) { run.swap(); var two = -1e9f; var b = at; repeat(bot.looks) { val a = rng.nextFloat() * 2.6f - 1.3f; val w = worth(run, a); if (w > two) { two = w; b = a } }; if (two > top) at = b else run.swap() } }
+            run.fire(at)
+        }
+        if (run.phase == Phase.LOST) break
+        guests++; var w = 0f; while (w < 2.6f) { tick(); w += dt }
+        run.take(run.offer().firstOrNull()); run.serve(); t += 2f
+    }
+    return Played(guests, run.shots.toDouble() / (guests + 1), t.toDouble(), fruits.toDouble() / run.shots, run.merges.toDouble() / run.shots, run.bestChain, run.score, chains.average().takeIf { !it.isNaN() } ?: 0.0, full / ticks / (Rules.WIDE * Rules.RIM))
+}
+
+fun main(args: Array<String>) {
+    val runs = args.firstOrNull()?.toInt() ?: 24
+    for (bot in Bot.entries) {
+        val began = System.nanoTime(); val all = (1..runs).toList().parallelStream().map { play(bot, it * 7919) }.toList(); val s = all.map { it.guests }.sorted()
+        println("%-8s guests %d %d %d (quarters), best %d | shots a guest %.1f | a run %.0f s, a guest %.0f s | off a shot %.1f, merges a shot %.1f | chains %.1f, longest %d | basket %.0f%% full | score %d | %.1f s".format(
+            bot, s[s.size / 4], s[s.size / 2], s[s.size * 3 / 4], s.last(), all.map { it.shots }.average(), all.map { it.seconds }.average(), all.map { it.seconds / (it.guests + 1) }.average(), all.map { it.each }.average(), all.map { it.merges }.average(), all.map { it.chains }.average(), all.maxOf { it.chain }, all.map { it.full }.average() * 100, all.map { it.score }.average().toInt(), (System.nanoTime() - began) / 1e9))
+    }
+}
