@@ -1,1 +1,7 @@
-First closed test. Ads are test ads, and permanent ad removal is not on sale yet.
+The game has been rebuilt from the ground up.
+- Fruit you shoot down falls into a crate, where equal fruits merge and grow
+- Load a big fruit into the slingshot and burst the vine
+- Orders from 18 guests, 9 tools and shed upgrades
+- All new art, sound and music
+- Watch an ad to continue a run
+Best scores of earlier versions are not carried over.

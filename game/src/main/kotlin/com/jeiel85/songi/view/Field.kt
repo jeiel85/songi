@@ -54,7 +54,8 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
     /** Fruit on its way to the guest. */
     private class Gift(val x: Float, val y: Float, val kind: Int) { var age = 0f }
     private val gifts = ArrayList<Gift>()
-    private var chain = 0; private var chained = 0f
+    /** The chain that is running, what it has earned, and how long it is still shown. */
+    private var chain = 0; private var sum = 0; private var chained = 0f
     /** Where the thumb aims, or NaN. */
     var aim = Float.NaN; private set
     private var pulling = false; private var aiming = false
@@ -160,9 +161,10 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
     }
     private fun merge(e: Event.Merge) {
         val c = juice(e.kind); val s = Rules.SIZE[e.kind]; bits.splash(e.x, e.y, s * 2.6f, c); bits.drops(e.x, e.y, 4 + e.kind * 2, 5f + e.kind, c, 1f + e.kind * .1f, s * .6f); rings += Ring(e.x, e.y, s * 1.7f, if (e.chain >= 5) Ink.SUN else Ink.PAPER, .28f)
-        chain = e.chain; chained = 1.1f; feel.sound("merge", min(1f, .5f + e.kind * .05f), note(e.chain - 1)); if (e.kind >= 5) feel.sound("merge${min(e.kind, 8)}", .9f)
-        if (e.kind >= 4 || e.chain >= 4) bits.word("+%,d".format(e.score), e.x, e.y + s, .42f + min(.8f, e.kind * .06f + e.chain * .02f), if (e.kind >= 6) Ink.SUN else Ink.PAPER, .9f)
-        if (e.kind >= 5) { stop = max(stop, .02f + (e.kind - 5) * .025f); jolt(.12f + (e.kind - 5) * .14f); punch = max(punch, .4f); bits.word(Words.fruit[e.kind], e.x, e.y + s + .8f, .55f, c, 1f) }
+        sum = if (chained <= 0f || e.chain == 1) e.score else sum + e.score; chain = e.chain; chained = 1.25f; feel.sound("merge", min(1f, .5f + e.kind * .05f), note(e.chain - 1)); if (e.kind >= 5) feel.sound("merge${min(e.kind, 8)}", .9f)
+        // What a chain earns is counted up in one place, over the crate; only the big ones are called out where they come about.
+        if (e.kind >= 7) bits.word(Words.fruit[e.kind], e.x, e.y + s + .5f, .8f + (e.kind - 7) * .25f, Ink.SUN, 1.1f)
+        if (e.kind >= 5) { stop = max(stop, .02f + (e.kind - 5) * .025f); jolt(.12f + (e.kind - 5) * .14f); punch = max(punch, .4f) }
         if (e.kind >= 7) { slow = max(slow, .45f); flash = max(flash, .3f); cheer = 1.2f }
         feel.knock(8 + e.kind * 7, min(1f, .25f + e.kind * .09f))
     }
@@ -176,7 +178,7 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
         b.projectionMatrix = cam.combined; b.begin()
         backdrop(vw); crate(false)
         val fruit = run.basket.fruit; for (f in fruit) kit.draw(kit.disc, f.x + .05f, f.y - .07f, f.r * 2.14f, f.r * 2.14f, 0f, Ink.NIGHT, .55f); for (f in fruit) body(f)
-        crate(true); vine(); line(); actors(); guide(); shot(); gifted(); marks(); bits.draw(); bits.words(px)
+        crate(true); vine(); line(); actors(); guide(); shot(); gifted(); marks(); bits.draw(); bits.words(px); links()
         if (flash > 0f) kit.box(left - 1, low - 1, vw + 2, high - low + 2, Ink.CREAM, flash * .5f)
         b.end()
         // What is written on the screen does not shake.
@@ -211,11 +213,14 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
         val v = run.vine; val sway = sin(time * 1.1f) * .03f; val near = v.lowest < Rules.LINE + 1.8f && run.phase == Phase.PLAY
         fun x(r: Int, c: Int) = v.x(r, c) + sway * (r + 1) * .35f
         fun y(r: Int, c: Int) = v.y(r) + sin(time * 1.7f + c * .8f + r) * .012f
-        v.each { r, c, _ -> for (n in v.near(r, c)) if (n.row == r - 1 && v[n.row, n.col] != NONE) kit.line(x(n.row, n.col), y(n.row, n.col), x(r, c), y(r, c), .09f, Ink.GREEN); if (r == 0) kit.line(x(r, c), y(r, c), x(r, c), Rules.TOP + .3f, .1f, Ink.GREEN) }
+        // (A row that comes in grows out of the branch.)
+        fun grown(r: Int) = ((Rules.TOP + .55f - v.y(r)) / 1.05f).coerceIn(0f, 1f)
+        v.each { r, c, _ -> val g = grown(r); if (g > 0f) for (n in v.near(r, c)) if (n.row == r - 1 && v[n.row, n.col] != NONE && grown(n.row) > 0f) kit.line(x(n.row, n.col), y(n.row, n.col), x(r, c), y(r, c), .09f, Ink.GREEN); if (y(r, c) < Rules.TOP && (r == 0 || grown(r - 1) <= 0f)) kit.line(x(r, c), y(r, c), x(r, c), Rules.TOP + .3f, .1f, Ink.GREEN) }
         val leaf = kit.picture("bit1")
         v.each { r, c, k ->
+            val g = grown(r); if (g <= 0f) return@each
             val quake = if (near && v.y(r) < Rules.LINE + 1.8f) sin(time * 34f + c) * .025f else 0f; val fx = x(r, c) + quake; val fy = y(r, c)
-            kit.draw(kit.disc, fx + .04f, fy - .06f, 1.02f, 1.02f, 0f, Ink.NIGHT, .5f); fruit(k, fx, fy, .97f, if (k == RAINBOW) time * 30 else 0f); if (k != KNOT && (r * 7 + c * 5) % 3 != 1) kit.draw(leaf, fx + .02f, fy + .43f, .62f, .62f * leaf.regionHeight / leaf.regionWidth, sin(time * 1.3f + c + r * 2) * 7f + if ((r + c) % 2 == 0) 8f else -8f)
+            kit.draw(kit.disc, fx + .04f, fy - .06f, 1.02f * g, 1.02f * g, 0f, Ink.NIGHT, .5f); fruit(k, fx, fy, .97f * g, if (k == RAINBOW) time * 30 else 0f); if (k != KNOT && (r * 7 + c * 5) % 3 != 1) kit.draw(leaf, fx + .02f, fy + .43f * g, .62f * g, .62f * g * leaf.regionHeight / leaf.regionWidth, sin(time * 1.3f + c + r * 2) * 7f + if ((r + c) % 2 == 0) 8f else -8f)
         }
         val p = kit.picture("branch"); val w = cam.viewportWidth + 1.4f; kit.draw(p, MIDDLE, Rules.TOP + .55f, w, w * p.regionHeight / p.regionWidth)
         // How many shots until the next row: leaves on the branch.
@@ -269,8 +274,12 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
     private fun marks() {
         for (o in rings) { val f = o.age / o.life; circle(o.x, o.y, o.r * Interpolation.pow3Out.apply(f), .26f * (1 - f) + .02f, o.color, 1 - f * f) }
         for (s in spits) { val f = min(1f, s.age / .16f); val a = 1 - max(0f, (s.age - .16f) / .12f); val x = MathUtils.lerp(s.x, s.tx, f); val y = MathUtils.lerp(s.y, s.ty, f); val b = max(0f, f - .3f); kit.line(MathUtils.lerp(s.x, s.tx, b), MathUtils.lerp(s.y, s.ty, b), x, y, .14f, Ink.PAPER, a * .8f); kit.draw(kit.disc, x, y, .3f, .22f, 0f, Ink.NIGHT, a) }
-        // The chain, over the crate: larger and warmer with every link.
-        if (chain >= 3 && chained > 0f) { val a = min(1f, chained * 3f); val pop = if (chained > 1f) 1f + (chained - 1f) * 3f else 1f; kit.write("연쇄 $chain", MIDDLE, 3.9f, (.7f + min(1f, chain * .045f)) * pop, px, if (chain >= 12) Ink.RED else if (chain >= 6) Ink.SUN else Ink.PAPER, alpha = a, shade = Ink.NIGHT) }
+    }
+    /** The chain and what it has earned so far, over the crate: larger and warmer with every link. */
+    private fun links() {
+        if (chain < 3 || chained <= 0f) return
+        val a = min(1f, chained * 3f); val pop = if (chained > 1.15f) 1f + (chained - 1.15f) * 3f else 1f; val size = (.75f + min(.85f, chain * .04f)) * pop
+        kit.write("연쇄 $chain", MIDDLE, 4.05f, size, px, if (chain >= 12) Ink.RED else if (chain >= 6) Ink.SUN else Ink.PAPER, alpha = a, shade = Ink.NIGHT); kit.write("+%,d".format(sum), MIDDLE, 4.05f - .55f - size * .5f, .62f, px, Ink.PAPER, alpha = a, shade = Ink.NIGHT)
     }
     private fun hud(left: Float, vw: Float) {
         val top = high - topGap - .1f; kit.batch.setColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, .85f); kit.batch.draw(kit.fade, left - 1, high - 3.6f, vw + 2, 3.6f)

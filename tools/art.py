@@ -2,7 +2,7 @@
 
 python tools/art.py [--sheet preview.jpg] [--stand-in]
 Things are drawn on flat magenta: that is taken away, with its tint in the soft edges. A sheet holds six things in 3 columns and 2 rows; each is cut to itself.
---stand-in: for drawings that do not exist yet, something else is put in their place, to try the game out (never for a release: tests/ArtTest looks for the mark it leaves).
+--stand-in: for drawings that do not exist yet, something else is put in their place, to try the game out (never for a release: bundleRelease stops at the mark it leaves, assets/gfx/stand-in.txt).
 """
 import sys
 from pathlib import Path
