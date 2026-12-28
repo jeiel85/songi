@@ -21,6 +21,19 @@ class Vine private constructor(private val rows: ArrayList<Line>) {
     constructor() : this(ArrayList())
     var slide = 0f
     val size get() = rows.size
+    /** All rows in words: for each whether it is set in by half (1), and what hangs there. */
+    val line get() = rows.joinToString("/") { "${if (it.odd) 1 else 0},${it.cells.joinToString(",")}" }
+    companion object {
+        fun read(line: String): Vine? {
+            val rows = ArrayList<Line>(); if (line.isEmpty()) return Vine()
+            for (l in line.split("/")) {
+                val n = l.split(",").map { it.toIntOrNull() ?: return null }; val odd = n[0] == 1; if (n[0] !in 0..1 || n.size != 1 + if (odd) Rules.COLS - 1 else Rules.COLS) return null
+                if (rows.size > 60 || rows.lastOrNull()?.odd == odd || n.drop(1).any { it != NONE && it !in Fruit.entries.indices && it != HONEY && it != KNOT }) return null
+                rows += Line(odd, n.drop(1).toIntArray())
+            }
+            return Vine(rows)
+        }
+    }
     fun copy() = Vine(ArrayList(rows.map { it.copy() })).also { it.slide = slide }
     fun odd(r: Int) = if (r < rows.size) rows[r].odd else if (rows.isEmpty()) r % 2 == 1 else rows.last().odd != ((r - rows.size + 1) % 2 == 1)
     fun wide(r: Int) = if (odd(r)) Rules.COLS - 1 else Rules.COLS

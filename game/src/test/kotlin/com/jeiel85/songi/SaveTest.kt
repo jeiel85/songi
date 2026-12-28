@@ -1,15 +1,8 @@
 package com.jeiel85.songi
 
-import com.jeiel85.songi.core.Breaks
-import com.jeiel85.songi.core.GUESTS
-import com.jeiel85.songi.core.Gear
-import com.jeiel85.songi.core.Run
-import com.jeiel85.songi.core.Save
-import com.jeiel85.songi.core.Tool
+import com.jeiel85.songi.core.*
 import com.jeiel85.songi.view.Words
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Test
 
 class SaveTest {
@@ -41,5 +34,29 @@ class SaveTest {
     }
     @Test fun noAdBeforeTheSecondRunIsOverNorSoonAfterAnother() {
         val b = Breaks(); assertFalse(b.due(1000)); b.finished(); assertFalse(b.due(1000)); b.finished(); assertTrue(b.due(1000)); b.shown(1000); assertFalse(b.due(1179)); assertTrue(b.due(1180))
+    }
+
+    private fun settle(r: Run, long: Float) { var t = 0f; while (t < long || r.air != NONE && t < 20f) { r.step(1 / 60f); t += 1 / 60f }; r.events.clear() }
+
+    @Test fun `a run goes on just as it stood`() {
+        var served = 0; var lost = 0; var big = 0
+        for (seed in 1..8) {
+            val r = Run(seed, gear = IntArray(Gear.entries.size) { minOf(seed % 2, Gear.entries[it].most) }); val dice = kotlin.random.Random(seed); var n = 0
+            fun same() { val q = Run.read(r.line!!)!!; assertEquals(r.line, q.line); assertEquals(r.phase, q.phase); assertEquals(r.patience, q.patience); assertEquals(r.canRevive, q.canRevive); assertEquals(r.vine.lowest, q.vine.lowest, r.vine.slide + .001f); for (t in Tool.entries) assertEquals(r[t], q[t]); assertEquals("the dice go on alike", r.copy().offer(), q.copy().offer()) }
+            while (r.stage < 7 && r.phase != Phase.LOST && n++ < 90) {
+                same(); if (n % 9 == 0) r.basket.fruit.firstOrNull { it.kind in Rules.HEAVY until HONEY }?.let { if (r.lift(it)) { big++; same() } }
+                assertTrue(r.fire(dice.nextFloat() * 2.4f - 1.2f)); assertNull("nothing is written while one is in the air", r.line); settle(r, .4f + dice.nextFloat())
+                if (r.phase == Phase.SERVED) { served++; same(); r.take(r.offer().firstOrNull()); r.serve() }
+            }
+            if (r.phase == Phase.LOST) { lost++; same(); val q = Run.read(r.line!!)!!; assertTrue(q.canRevive); q.revive(); assertFalse(Run.read(q.line!!)!!.canRevive) }
+            // What was read plays on to its end like any other.
+            val q = Run.read(r.line!!)!!; var m = 0; while (q.phase == Phase.PLAY && m++ < 25) { q.fire(dice.nextFloat() * 2 - 1); settle(q, .3f) }
+        }
+        assertTrue("served $served", served > 2); assertTrue("lost $lost", lost > 0); assertTrue("big $big", big > 0)
+    }
+    @Test fun `a line of a run that makes no sense is not believed`() {
+        val good = Run(7).also { it.fire(0f); settle(it, 1f) }.line!!; assertNotNull(Run.read(good)); val p = good.split(";")
+        fun with(i: Int, v: String) = p.toMutableList().also { it[i] = v }.joinToString(";")
+        for (bad in listOf("", "x", "$good;1", with(0, "2"), with(2, "0"), with(2, "x"), with(3, "3"), with(4, "-1"), with(6, "-1"), with(6, "15"), with(8, "40"), with(17, "2"), with(18, "?"), with(19, "0,0"), with(19, p[19].replaceFirst("0", "99")), with(20, p[20] + ",0"), with(21, "1"), with(22, p[22] + ",0"), with(22, p[22] + "/0"), with(22, p[22].replaceFirst(",", ",77,")), with(23, "1,2"), with(23, "44,1000,1000,500"))) assertNull(bad, Run.read(bad))
     }
 }

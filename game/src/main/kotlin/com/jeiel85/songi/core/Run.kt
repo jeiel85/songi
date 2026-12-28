@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -29,7 +30,7 @@ sealed class Event {
 }
 
 /** Dice whose state can be copied, so that a run can be tried out ahead. */
-class Dice(private var s: Long) : Random() { override fun nextBits(bitCount: Int): Int { s += -7046029254386353131L; var z = s; z = (z xor (z ushr 30)) * -4658895280553007687L; z = (z xor (z ushr 27)) * -7723592293110705685L; z = z xor (z ushr 31); return if (bitCount == 0) 0 else (z ushr (64 - bitCount)).toInt() }; fun copy() = Dice(s) }
+class Dice(private var s: Long) : Random() { val state get() = s; override fun nextBits(bitCount: Int): Int { s += -7046029254386353131L; var z = s; z = (z xor (z ushr 30)) * -4658895280553007687L; z = (z xor (z ushr 27)) * -7723592293110705685L; z = z xor (z ushr 31); return if (bitCount == 0) 0 else (z ushr (64 - bitCount)).toInt() }; fun copy() = Dice(s) }
 
 /** What a shot would do: its way in corners (x, y, x, y, …) and where it would come to hang (null: nowhere). */
 class Look(val way: FloatArray, val end: Spot?, val x: Float, val y: Float)
@@ -69,7 +70,8 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size), priv
     var purse = 0; private set
     private var ids = 0
     private var bees = 0; private var bows = 0; private var spill = 0f
-    private var revived = false
+    /** Whether it was gone on with after an end already. */
+    var revived = false; private set
     val events = ArrayList<Event>()
     val patience get() = Rules.patience(stage) + this[Tool.PATIENCE] + if (stage <= this[Gear.ALMANAC]) 1 else 0
     operator fun get(t: Tool) = tools[t.ordinal]
@@ -77,6 +79,10 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size), priv
 
     init { repeat(this[Gear.KEEPSAKE]) { take(offer().firstOrNull()) }; shakes = 1 + this[Gear.APRON]; repeat(Rules.rows(1)) { vine.grow(vine.sprout(1, dice, honey())) }; vine.slide = 0f; wants = order(1, dice); waits = patience; load = draw(); next = draw() }
     private fun honey() = .025f + this[Tool.HONEY] * .02f
+
+    /** The run as it stands, as one line: what is left of it when the system closes the game. Null while a fruit is in the air (then the line before the shot serves). `1;seed;stage;phase;score;shots;in the sling;next;big one;shots until a row;longest chain;merges;given;shakes;coins;bees;bows;gone on with;dice;tools,…;gear,…;wants,…;vine;kind,x,y,size (in thousandths)/…`. */
+    val line: String? get() = if (air != NONE) null else (listOf(1, seed, stage, phase.ordinal, score, shots, load, next, heavy, waits, bestChain, merges, given, shakes, purse, bees, bows, if (revived) 1 else 0, dice.state, tools.joinToString(","), gear.joinToString(","), wants.joinToString(","), vine.line) + basket.fruit.joinToString("/") { "${it.kind},${mil(it.x)},${mil(it.y)},${mil(it.r)}" }).joinToString(";")
+    private fun mil(v: Float) = (v * 1000).roundToInt()
 
     fun copy(): Run { val o = Run(seed, IntArray(tools.size), gear); tools.copyInto(o.tools); o.dice = dice.copy(); o.stage = stage; o.vine = vine.copy(); o.basket = basket.copy(); o.phase = phase; o.score = score; o.shots = shots; o.wants = wants.copyOf(); o.load = load; o.next = next; o.heavy = heavy; o.air = air; o.ax = ax; o.ay = ay; o.big = big; o.adx = adx; o.ady = ady; o.carry = carry
         o.waits = waits; o.chain = chain; o.link = link; o.bestChain = bestChain; o.merges = merges; o.given = given; o.ids = ids; o.shakes = shakes; o.purse = purse; o.bees = bees; o.bows = bows; o.spill = spill; o.revived = revived; return o }
@@ -201,6 +207,20 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size), priv
     fun revive() { check(canRevive); revived = true; phase = Phase.PLAY; val l = ArrayList<Spot>(); val from = vine.size - 6; vine.each { r, c, _ -> if (r >= from) l += Spot(r, c) }; off(l); waits = patience + 1 }
 
     companion object {
+        /** The run that wrote this line; null where the line makes no sense. */
+        fun read(line: String): Run? {
+            val p = line.split(";"); if (p.size != 24 || p[0] != "1") return null
+            val n = p.subList(0, 18).map { it.toIntOrNull() ?: return null }; val kinds = Fruit.entries.indices; fun fits(k: Int) = k in kinds || k == RAINBOW
+            if (n[2] !in 1..9999 || n[3] !in Phase.entries.indices || !fits(n[6]) || !fits(n[7]) || n[8] != NONE && n[8] !in kinds || listOf(4, 5, 10, 11, 12, 13, 14, 15, 16).any { n[it] < 0 } || n[17] !in 0..1) return null
+            fun numbers(s: String, most: List<Int>) = s.split(",").map { it.toIntOrNull() ?: -1 }.takeIf { it.size == most.size && it.indices.all { i -> it[i] in 0..most[i] } }
+            val dice = p[18].toLongOrNull() ?: return null; val tools = numbers(p[19], Tool.entries.map { it.most }) ?: return null; val gear = numbers(p[20], Gear.entries.map { it.most }) ?: return null
+            val wants = numbers(p[21], Fruit.entries.map { 99 }) ?: return null; val vine = Vine.read(p[22]) ?: return null
+            val fruit = if (p[23].isEmpty()) emptyList() else p[23].split("/").map { b -> b.split(",").map { it.toIntOrNull() ?: return null }.takeIf { it.size == 4 && (it[0] in kinds || it[0] == HONEY) && it[3] > 0 } ?: return null }; if (fruit.size > 400) return null
+            val r = Run(n[1], IntArray(Tool.entries.size), gear.toIntArray()); tools.forEachIndexed { i, v -> r.tools[i] = v }; r.dice = Dice(dice); r.stage = n[2]; r.phase = Phase.entries[n[3]]; r.score = n[4]; r.shots = n[5]; r.load = n[6]; r.next = n[7]; r.heavy = n[8]; r.waits = n[9]
+            r.bestChain = n[10]; r.merges = n[11]; r.given = n[12]; r.shakes = n[13]; r.purse = n[14]; r.bees = n[15]; r.bows = n[16]; r.revived = n[17] == 1; r.wants = wants.toIntArray(); r.vine = vine
+            r.basket = Basket().also { b -> for (f in fruit) b.fruit += Body(r.ids++, f[0], (f[1] / 1000f).coerceIn(0f, Rules.WIDE), (f[2] / 1000f).coerceIn(0f, Rules.TOP + 9f), 0f, 0f, f[3] / 1000f).also { it.age = .5f } }
+            return r
+        }
         fun pay(stage: Int) = 5 + 2 * stage
         /** What the guest of a stage asks for. */
         fun order(stage: Int, dice: Random): IntArray {

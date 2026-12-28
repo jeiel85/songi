@@ -17,7 +17,7 @@ def adb(*a, raw=False, wait=120, ok=True):
 def sh(c, **k): return adb("shell", c, **k)
 def shot(name): (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", raw=True)); say(f"shot {name}")
 def say(s): print(f"{time.time() - begun:6.1f} {s}", flush=True)
-def fail(s): shot("failed"); say("FAILED " + s); print(sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'", ok=False), [(w, b) for w, b in nodes()][:12]); print("\n".join(lines[-40:])); raise SystemExit(1)
+def fail(s): shot("failed"); say("FAILED " + s); print(sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'", ok=False), [(w, b) for w, b in nodes()][:12]); print("\n".join(lines[-40:])); print("crashed:", (crashed() or [None])[0], "\n" + sh(f"dumpsys activity exit-info {PKG} | head -16; pidof {PKG}", ok=False)); raise SystemExit(1)
 def nodes():
     """Words and places of what the system shows (the game itself is one picture without words)."""
     xml = sh("uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml", ok=False)
@@ -101,7 +101,7 @@ def game():
     sh(f"input swipe {W // 2} {round(H * .4)} {W // 2} {round(H * .66)} 250"); time.sleep(.8); assert run()[1] == "0", run()
     sh("input keyevent 4"); screen("PLAY PAUSE"); shot("pause"); press("계속하기"); screen("PLAY NONE")
     sh("input keyevent 3"); time.sleep(1.5); start(); screen("PLAY PAUSE", 15); press("계속하기"); screen("PLAY NONE"); say("pausing, leaving and coming back work")
-    n = 0
+    n = again = 0
     for x in (.5, .3, .7, .15, .85, .4, .6, .22, .78, .5, .35, .65) * 5:
         shoot(x); n += 1
         if n == 2: shot("shot")
@@ -109,12 +109,16 @@ def game():
             before = int(run()[4]); time.sleep(1.5); press("흔들기"); until("the shake", lambda: int(run()[4]) == before - 1, 8); say("the crate was shaken")
         if run()[2] != "PLAY": break
     say(f"after {n} shots: {last('run')}")
-    if run()[2] == "SERVED": screen("PLAY TOOLS", 40); time.sleep(3); shot("tools"); say(f"took {pick()}"); until("the second guest", lambda: run()[0] == "2", 10)
+    if run()[2] == "SERVED": screen("PLAY TOOLS", 40); time.sleep(3); shot("tools"); say(f"took {pick()}"); until("the second guest", lambda: run()[0] == "2", 10); time.sleep(3)
+    # The system closes the game: the run is still there, with the same vine, the same tools and the same score.
+    if run()[2] != "LOST":
+        sh("input keyevent 4"); screen("PLAY PAUSE"); sh("input keyevent 3"); time.sleep(2); was = kept("run"); assert was and was.startswith("1;"), was; again = len(lines); sh(f"am force-stop {PKG}"); start(); screen("TITLE NONE", 60); until("the run to be offered", lambda: "이어 하기" in places(), 8); shot("left"); press("이어 하기"); screen("PLAY NONE")
+        until("the run once more", lambda: any(l.startswith("run ") for l in lines[again:]), 40); time.sleep(1.5); now = kept("run").split(";"); then = was.split(";"); assert [now[i] for i in (1, 2, 5, 6, 7, 19, 20, 22)] == [then[i] for i in (1, 2, 5, 6, 7, 19, 20, 22)] and int(now[4]) >= int(then[4]), (was, now); say("a run the system has closed goes on")
     if run()[2] != "LOST": lose(90)
     else: screen("PLAY LOST", 40)
     time.sleep(.6); shot("lost")
     # Going on for an ad, if one came (that is up to the network): the test ad is watched, closed, and the run goes on.
-    until("an answer of the ads", lambda: any(l.startswith("ads reward") for l in lines), 40); say(last("ads reward"))
+    until("an answer of the ads", lambda: any(l.startswith("ads reward") for l in lines[again:]), 40); say(last("ads reward"))
     if "이어 하기" in places():
         press("이어 하기"); until("the ad", lambda: last("ads reward shown") or last("ads reward closed"), 20); say("an ad is up"); time.sleep(4); shot("ad")
         end = time.time() + 75
@@ -129,9 +133,9 @@ def game():
             screen("PLAY NONE", 15); shot("revived"); lose(90, "RESULT")
         else: screen("PLAY LOST", 15); press("끝내기")
     else: press("끝내기")
-    screen("PLAY RESULT", 40); time.sleep(1.2); shot("result"); save = kept("save"); say(f"kept: {save}"); assert save and save.startswith("2;") and int(save.split(";")[1]) > 0, save
+    screen("PLAY RESULT", 40); time.sleep(1.2); shot("result"); save = kept("save"); say(f"kept: {save}"); assert not kept("run"), kept("run"); assert save and save.startswith("2;") and int(save.split(";")[1]) > 0, save
     press("다시 하기"); screen("PLAY NONE", 20); shoot(.3); press("멈춤"); screen("PLAY PAUSE"); press("처음 화면으로"); screen("TITLE NONE"); assert "이어 하기" in places(), places(); shot("going"); press("이어 하기"); screen("PLAY NONE")
-    sh(f"am force-stop {PKG}"); start(); screen("TITLE NONE", 60); assert kept("save") == save, (kept("save"), save); say("a run left, gone on with, and the record after a restart are right")
+    sh(f"am force-stop {PKG}"); start(); screen("TITLE NONE", 60); until("the run to be offered", lambda: "이어 하기" in places(), 8); assert kept("save") == save, (kept("save"), save); say("a run left, gone on with, and the record after a restart are right")
     if (c := crashed()): fail(c[0])
     sh(f"am force-stop {PKG}")
 
