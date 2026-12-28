@@ -124,8 +124,8 @@ class Game(private val host: Host) : ApplicationAdapter() {
         }
         kit.batch.end()
         val now = "screen $place $over"; if (now != said) { said = now; host.tell(now) }
-        f?.run?.let { r -> val how = "run ${r.stage} ${r.shots} ${r.phase} ${if (r.air == com.jeiel85.songi.core.NONE) "ready" else "air"} ${r.shakes}"; if (how != told) { told = how; host.tell("$how score ${r.score} low ${r.vine.lowest}") } }
-        val spots = ui.places; if (spots != placed) { placed = spots; host.tell("places $spots") }
+        if (host.heard) f?.run?.let { r -> val how = "run ${r.stage} ${r.shots} ${r.phase} ${if (r.air == com.jeiel85.songi.core.NONE) "ready" else "air"} ${r.shakes}"; if (how != told) { told = how; host.tell("$how score ${r.score} low ${r.vine.lowest}") } }
+        if (host.heard) { val spots = ui.places; if (spots != placed) { placed = spots; host.tell("places $spots") } }
     }
     private fun finish() { val r = field!!.run; save.earn(r.purse); beat = save.note(r.score, r.stage - 1); shownCoins = 0f; host.trade.finished(); keep(); show(Over.RESULT); ears.sound("over") }
     /** What an ad gives; whoever bought the ads off gets it at once. */
@@ -162,9 +162,9 @@ class Game(private val host: Host) : ApplicationAdapter() {
         kit.batch.setColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, .8f); kit.batch.draw(kit.fade, 0f, ui.h - 5.2f, ui.w, 5.2f); kit.batch.draw(kit.fade, 0f, 6.4f, ui.w, -6.4f)
         val c = if (broad) ui.w * .72f else ui.w / 2; val drop = Interpolation.bounceOut.apply(min(1f, since / .7f)); val y = ui.high - 1.75f
         ui.fit("logo", ui.w / 2, y + (1 - drop) * 6f, 8.8f, 2.9f)
-        if (save.runs > 0) { kit.draw(kit.picture("bar"), ui.w / 2, y - 2f, 6f, .85f, 0f, Ink.CREAM); ui.words("최고 ${"%,d".format(save.best)}점  ·  손님 ${save.stage}명", ui.w / 2, y - 2f, .4f, Ink.DARK, within = 5.4f) }
+        if (save.runs > 0) { kit.draw(kit.picture("bar"), ui.w / 2, y - 2f, 6f, .85f, 0f, Ink.CREAM); ui.words("최고 ${commas(save.best)}점  ·  손님 ${save.stage}명", ui.w / 2, y - 2f, .4f, Ink.DARK, within = 5.4f) }
         val b = ui.low + .3f; val going = field != null && field!!.run.phase != Phase.LOST
-        if (going) { ui.button("이어 하기", "이어 하기", c, b + 3.75f, 6.4f, 1.55f, small = "${field!!.run.stage}번째 손님 · ${"%,d".format(field!!.run.score)}점") { go(Place.PLAY) }; ui.button("새로 하기", "새로 하기", c, b + 5.35f, 4.4f, 1.05f, Ink.GREEN) { start() } }
+        if (going) { ui.button("이어 하기", "이어 하기", c, b + 3.75f, 6.4f, 1.55f, small = "${field!!.run.stage}번째 손님 · ${commas(field!!.run.score)}점") { go(Place.PLAY) }; ui.button("새로 하기", "새로 하기", c, b + 5.35f, 4.4f, 1.05f, Ink.GREEN) { start() } }
         else ui.button("게임 시작", "게임 시작", c, b + 3.75f, 6.4f, 1.65f) { start() }
         ui.button("창고", "창고", c - 1.68f, b + 2.1f, 3.2f, 1.25f, Ink.GREEN, icon = "bit4") { show(Over.SHED) }
         ui.button("손님 장부", "장부", c + 1.68f, b + 2.1f, 3.2f, 1.25f, Ink.GREEN, icon = "guest0") { looked = -1; show(Over.BOOK) }
@@ -212,7 +212,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
 
     private fun lost() {
         ui.cover(min(.72f, opened * 3f)); val f = field!!; val c = ui.w / 2; val m = ui.h / 2; ui.panel(c, m, 7.8f, 8.8f); ui.title("덩굴이 내려왔어요", c, m + 3.2f, .66f, Ink.DARK, within = 7f)
-        ui.fit("farmer4", c, m + 1.35f, 3f, 2.5f); ui.words("${f.run.stage}번째 손님  ·  ${"%,d".format(f.run.score)}점", c, m - .5f, .42f, Ink.GREEN)
+        ui.fit("farmer4", c, m + 1.35f, 3f, 2.5f); ui.words("${f.run.stage}번째 손님  ·  ${commas(f.run.score)}점", c, m - .5f, .42f, Ink.GREEN)
         ui.button("이어 하기", "이어 하기", c, m - 1.85f, 6.2f, 1.7f, small = gift("아래 여섯 줄을 상자로 떨어뜨려요", "광고 보고 아래 여섯 줄을 떨어뜨려요"), on = gifts) { reward { revived = true; f.run.revive(); show(Over.NONE); ears.sound("take") } }
         ui.link("끝내기", "끝내기", c, m - 3.4f, .46f, Ink.DARK) { finish() }
     }
@@ -220,9 +220,9 @@ class Game(private val host: Host) : ApplicationAdapter() {
     private fun result(dt: Float) {
         ui.cover(.6f); val r = field!!.run; val c = ui.w / 2; val m = ui.h / 2 + .4f; ui.panel(c, m, 8.2f, 12.2f)
         ui.title("손님 ${r.stage - 1}명", c, m + 5f, .62f, Ink.LEAF); val t = Interpolation.pow3Out.apply(min(1f, opened / .9f))
-        ui.title("%,d".format((r.score * t).toInt()), c, m + 3.85f, 1.35f, Ink.DARK, within = 7f)
-        if (beat) { kit.draw(kit.picture("bar"), c, m + 2.75f, 3f, .9f, 0f, Ink.RED); ui.title("새 기록", c, m + 2.75f, .48f) } else ui.words("최고 ${"%,d".format(save.best)}", c, m + 2.75f, .4f, Ink.GREEN)
-        ui.words("가장 긴 연쇄", c - 2f, m + 1.7f, .34f, Ink.GREEN); ui.title("${r.bestChain}", c - 2f, m + 1.05f, .66f, Ink.DARK); ui.words("합친 열매", c + 2f, m + 1.7f, .34f, Ink.GREEN); ui.title("%,d".format(r.merges), c + 2f, m + 1.05f, .66f, Ink.DARK)
+        ui.title(commas((r.score * t).toInt()), c, m + 3.85f, 1.35f, Ink.DARK, within = 7f)
+        if (beat) { kit.draw(kit.picture("bar"), c, m + 2.75f, 3f, .9f, 0f, Ink.RED); ui.title("새 기록", c, m + 2.75f, .48f) } else ui.words("최고 ${commas(save.best)}", c, m + 2.75f, .4f, Ink.GREEN)
+        ui.words("가장 긴 연쇄", c - 2f, m + 1.7f, .34f, Ink.GREEN); ui.title("${r.bestChain}", c - 2f, m + 1.05f, .66f, Ink.DARK); ui.words("합친 열매", c + 2f, m + 1.7f, .34f, Ink.GREEN); ui.title(commas(r.merges), c + 2f, m + 1.05f, .66f, Ink.DARK)
         val all = r.purse * (if (doubled) 2 else 1); shownCoins += (all - shownCoins) * min(1f, dt * 6f); ui.fit("bit4", c - 1f, m - .2f, .95f, .95f); ui.title("+${(shownCoins + .5f).toInt()}", c - .25f, m - .2f, .72f, Ink.RED, Align.left)
         if (!doubled && r.purse > 0) ui.button("두 배로 받기", "두 배로 받기", c, m - 1.5f, 5.6f, 1.2f, Ink.GREEN, small = gift("광고 없이", "광고 보기"), on = gifts) { reward { doubled = true; save.earn(r.purse); keep(); ears.sound("buy") } }
         ui.button("다시 하기", "다시 하기", c, m - 3.1f, 6.4f, 1.5f) { between { start() } }
@@ -232,7 +232,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
 
     /** A page over the title: its name, and a way out. */
     private fun page(name: String): Float { ui.cover(1f); cover("back", .9f); val y = ui.high - .95f; ui.title(name, ui.w / 2, y, .8f); ui.round("돌아가기", .95f, y, .55f, { back() }) { x, y0, r -> kit.line(x + r * .22f, y0 + r * .42f, x - r * .24f, y0, r * .2f, Ink.PAPER); kit.line(x - r * .24f, y0, x + r * .22f, y0 - r * .42f, r * .2f, Ink.PAPER) }; return y }
-    private fun purse(y: Float) { ui.fit("bit4", ui.w - 2.3f, y, .8f, .8f); ui.title("%,d".format(save.coins), ui.w - 1.75f, y, .5f, Ink.SUN, Align.left, within = 1.6f) }
+    private fun purse(y: Float) { ui.fit("bit4", ui.w - 2.3f, y, .8f, .8f); ui.title(commas(save.coins), ui.w - 1.75f, y, .5f, Ink.SUN, Align.left, within = 1.6f) }
 
     private fun shed() {
         val top = page("창고"); purse(top); val c = ui.w / 2; val w = min(9.4f, ui.w - .5f); val tall = min(2.75f, (top - ui.low - 1.2f) / Gear.entries.size)

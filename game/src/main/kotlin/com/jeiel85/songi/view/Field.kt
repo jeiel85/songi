@@ -141,7 +141,7 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
             is Event.Stuck -> { feel.sound("stick", .5f); bits.leaves(e.x, e.y, 1) }
             is Event.Off -> { bits.splash(e.x, e.y, 1.2f, juice(e.kind)); if (e.n < 18) bits.drops(e.x, e.y, 3, 5f, juice(e.kind)); if (e.n % 3 == 0) bits.leaves(e.x, e.y + .3f, 1); if (e.n < 14) later += Later(e.n * .032f, "pick", .5f, note(e.n)) }
             is Event.Picked -> {
-                tally = 1f; val big = e.all >= 9; bits.word("+%,d".format(e.score), e.x, e.y - .3f, .6f + min(.7f, e.all * .035f), if (big) Ink.SUN else Ink.PAPER)
+                tally = 1f; val big = e.all >= 9; bits.word("+" + commas(e.score), e.x, e.y - .3f, .6f + min(.7f, e.all * .035f), if (big) Ink.SUN else Ink.PAPER)
                 if (e.all >= 6) { bits.word("${e.all}송이", e.x, e.y + .7f, .55f + min(.6f, e.all * .03f), Ink.ROSE); punch = max(punch, .6f); feel.sound("drop", min(1f, .4f + e.all * .03f)) }
                 if (big) { slow = max(slow, .3f); cheer = 1f; feel.knock(60, .7f) } else feel.knock(12, .3f)
             }
@@ -279,11 +279,11 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
     private fun links() {
         if (chain < 3 || chained <= 0f) return
         val a = min(1f, chained * 3f); val pop = if (chained > 1.15f) 1f + (chained - 1.15f) * 3f else 1f; val size = (.75f + min(.85f, chain * .04f)) * pop
-        kit.write("연쇄 $chain", MIDDLE, 4.05f, size, px, if (chain >= 12) Ink.RED else if (chain >= 6) Ink.SUN else Ink.PAPER, alpha = a, shade = Ink.NIGHT); kit.write("+%,d".format(sum), MIDDLE, 4.05f - .55f - size * .5f, .62f, px, Ink.PAPER, alpha = a, shade = Ink.NIGHT)
+        kit.write("연쇄 $chain", MIDDLE, 4.05f, size, px, if (chain >= 12) Ink.RED else if (chain >= 6) Ink.SUN else Ink.PAPER, alpha = a, shade = Ink.NIGHT); kit.write("+" + commas(sum), MIDDLE, 4.05f - .55f - size * .5f, .62f, px, Ink.PAPER, alpha = a, shade = Ink.NIGHT)
     }
     private fun hud(left: Float, vw: Float) {
         val top = high - topGap - .1f; kit.batch.setColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, .85f); kit.batch.draw(kit.fade, left - 1, high - 3.6f, vw + 2, 3.6f)
-        kit.write("%,d".format((shown + .5f).toInt()), MIDDLE, top - .95f, 1.2f + tally * .06f, px, Ink.PAPER, shade = Ink.NIGHT)
+        kit.write(commas((shown + .5f).toInt()), MIDDLE, top - .95f, 1.2f + tally * .06f, px, Ink.PAPER, shade = Ink.NIGHT)
         kit.write("${run.stage}번째 손님", max(left + .4f, -.2f), top - .9f, .56f, px, Ink.SUN, Align.left, shade = Ink.NIGHT)
         // The tools of this run, along the lower edge.
         var x = .1f; for (t in Tool.entries) if (run[t] > 0) { kit.draw(kit.picture(Words.picture(t)), x + .4f, low + 1f, .8f, .8f * kit.picture(Words.picture(t)).let { it.regionHeight.toFloat() / it.regionWidth }.coerceAtMost(1.2f)); for (k in 0 until run[t]) kit.draw(kit.disc, x + .4f + (k - (run[t] - 1) / 2f) * .16f, low + .42f, .12f, .12f, 0f, Ink.SUN); x += .92f }
