@@ -25,14 +25,16 @@ fun serve(run: Run, rng: Random) {
     var rest = 0f; while (run.phase == Phase.PLAY) { run.step(1f / 60); rest += 1f / 60; run.events.clear(); if (run.air == NONE && rest > 1.3f) { rest = 0f; run.fire(best(run, 30, rng)) } }
     if (run.phase == Phase.SERVED) { repeat(120) { run.step(1f / 60); run.events.clear() }; run.take(run.offer().firstOrNull()); run.serve() }
 }
-fun play(bot: Bot, seed: Int, most: Int = 40): Played {
-    val rng = Random(seed); val run = Run(seed); var t = 0f; val dt = 1f / 60; var fruits = 0; var guests = 0; val chains = ArrayList<Int>(); var last = 0; var full = 0.0; var ticks = 0
-    fun tick() { run.step(dt); t += dt; ticks++; full += run.basket.fruit.sumOf { (it.r * it.r * 3.14f).toDouble() }; for (e in run.events) if (e is Event.Off) fruits++; run.events.clear(); if (run.chain < last && last > 1) chains += last; last = run.chain }
+/** `goals`: what this player also tries for; whoever wants to shoot a big fruit does so, whatever else they know. */
+fun play(bot: Bot, seed: Int, most: Int = 40, goals: Goals? = null, save: Save? = null): Played {
+    val rng = Random(seed); val run = Run(seed); val watch = goals?.let { it.begin(); Watch(it, run) }; fun asks(g: Goal) = goals != null && (0 until Goals.OPEN).any { goals[it] == g && !goals.has(g) }
+    var t = 0f; val dt = 1f / 60; var fruits = 0; var guests = 0; val chains = ArrayList<Int>(); var last = 0; var full = 0.0; var ticks = 0
+    fun tick() { run.step(dt); t += dt; ticks++; full += run.basket.fruit.sumOf { (it.r * it.r * 3.14f).toDouble() }; for (e in run.events) { if (e is Event.Off) fruits++; watch?.see(e) }; run.events.clear(); if (run.chain < last && last > 1) chains += last; last = run.chain }
     while (guests < most) {
         var rest = 0f
         while (run.phase == Phase.PLAY) {
             tick(); rest += dt; if (run.air != NONE || rest < bot.pause || t > 7200f) { if (t > 7200f) error("a run without end: seed $seed"); continue }; rest = 0f
-            if (bot == Bot.SKILLED && run.heavy == NONE && (run.vine.lowest < Rules.LINE + 2.6f || rng.nextInt(4) == 0)) run.basket.fruit.filter { it.kind in Rules.HEAVY until HONEY }.minByOrNull { it.kind }?.let { run.lift(it) }
+            if ((bot == Bot.SKILLED || asks(Goal.BIG_5) || asks(Goal.BLAST_18) || asks(Goal.BIG_20) || asks(Goal.BLAST_35)) && run.heavy == NONE && (run.vine.lowest < Rules.LINE + 2.6f || rng.nextInt(4) == 0)) run.basket.fruit.filter { it.kind in Rules.HEAVY until HONEY }.minByOrNull { it.kind }?.let { run.lift(it) }
             var at = rng.nextFloat() * 2.4f - 1.2f
             if (bot != Bot.MASH) { var top = -1e9f; repeat(bot.looks) { val a = rng.nextFloat() * 2.6f - 1.3f; val w = worth(run, a); if (w > top) { top = w; at = a } }
                 if (bot == Bot.SKILLED && run.heavy == NONE && top < 1.5f) { run.swap(); var two = -1e9f; var b = at; repeat(bot.looks) { val a = rng.nextFloat() * 2.6f - 1.3f; val w = worth(run, a); if (w > two) { two = w; b = a } }; if (two > top) at = b else run.swap() } }
@@ -40,12 +42,25 @@ fun play(bot: Bot, seed: Int, most: Int = 40): Played {
         }
         if (run.phase == Phase.LOST) break
         guests++; var w = 0f; while (w < 2.6f) { tick(); w += dt }
-        run.take(run.offer().firstOrNull()); run.serve(); t += 2f
+        save?.let { it.serve(it.next(seed, run.stage)); goals?.top(Goal.MET_18, it.met) }; run.take(run.offer().firstOrNull()); run.serve(); t += 2f
     }
     return Played(guests, run.shots.toDouble() / (guests + 1), t.toDouble(), fruits.toDouble() / run.shots, run.merges.toDouble() / run.shots, run.bestChain, run.score, chains.average().takeIf { !it.isNaN() } ?: 0.0, full / ticks / (Rules.WIDE * Rules.RIM))
 }
 
+/** One who plays run after run and tries for the goals. `then` is told after each: the run, the goals and the minutes gone by. */
+fun career(bot: Bot, seed: Int, runs: Int, then: (Int, Goals, Double) -> Unit) { val goals = Goals(); val save = Save(); var t = 0.0; repeat(runs) { t += play(bot, seed * 1009 + it, 25, goals, save).seconds / 60; goals.fresh.clear(); then(it, goals, t) } }
+
 fun main(args: Array<String>) {
+    if (args.firstOrNull() == "goals") {
+        val runs = args.getOrNull(1)?.toInt() ?: 30; val who = 5
+        for ((bot, many) in listOf(Bot.MASH to runs, Bot.CASUAL to runs, Bot.SKILLED to runs / 3)) {
+            // How many are done after each run, the minutes, and for how many runs each goal stood open.
+            val done = Array(many) { IntArray(who) }; val min = DoubleArray(many); val open = IntArray(Goal.entries.size)
+            (0 until who).toList().parallelStream().forEach { w -> val before = IntArray(Goals.OPEN); val seen = IntArray(Goal.entries.size); career(bot, w + 1, many) { n, g, t -> done[n][w] = g.finished; synchronized(min) { min[n] += t / who }; for (i in before.indices) g[i]?.let { seen[it.ordinal]++ } }; synchronized(open) { seen.forEachIndexed { i, v -> open[i] += v } } }
+            println("$bot, goals done after a run: " + done.indices.filter { it < 5 || it % 5 == 4 }.joinToString("  ") { "${it + 1}: ${done[it].sorted()[who / 2]} (%.0f min)".format(min[it]) }); println("   runs each stood open: " + Goal.entries.joinToString(" ") { "$it %.1f".format(open[it.ordinal].toFloat() / who) })
+        }
+        return
+    }
     val runs = args.firstOrNull()?.toInt() ?: 24
     for (bot in Bot.entries) {
         val began = System.nanoTime(); val all = (1..runs).toList().parallelStream().map { play(bot, it * 7919) }.toList(); val s = all.map { it.guests }.sorted()

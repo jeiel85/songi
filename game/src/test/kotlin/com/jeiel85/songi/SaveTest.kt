@@ -59,4 +59,25 @@ class SaveTest {
         fun with(i: Int, v: String) = p.toMutableList().also { it[i] = v }.joinToString(";")
         for (bad in listOf("", "x", "$good;1", with(0, "2"), with(2, "0"), with(2, "x"), with(3, "3"), with(4, "-1"), with(6, "-1"), with(6, "15"), with(8, "40"), with(17, "2"), with(18, "?"), with(19, "0,0"), with(19, p[19].replaceFirst("0", "99")), with(20, p[20] + ",0"), with(21, "1"), with(22, p[22] + ",0"), with(22, p[22] + "/0"), with(22, p[22].replaceFirst(",", ",77,")), with(23, "1,2"), with(23, "44,1000,1000,500"))) assertNull(bad, Run.read(bad))
     }
+
+    @Test fun `goals are counted, paid once, and make room for the next`() {
+        val g = Goals(); assertEquals(listOf(Goal.PICK_5, Goal.MERGE_30, Goal.GUESTS_2), (0 until Goals.OPEN).map { g[it] })
+        g.top(Goal.PICK_5, 4); g.top(Goal.PICK_5, 2); assertEquals("the most at a time", 4, g.far(0)); g.add(Goal.MERGE_30, 29); g.top(Goal.GUESTS_2, 1); assertTrue(g.fresh.isEmpty()); g.add(Goal.CHAIN_4, 9); assertFalse("one that is not open does not count", g.has(Goal.CHAIN_4))
+        g.add(Goal.MERGE_30); assertEquals(listOf(Goal.MERGE_30), g.fresh.toList()); g.add(Goal.MERGE_30, 50); assertEquals("only once", 1, g.fresh.size); assertEquals("stays until the run is over", Goal.MERGE_30, g[1])
+        g.begin(); assertEquals(Goal.BANK_5, g[1]); assertEquals("over all runs", 4, g.far(0)); assertEquals("anew in every run", 0, g.far(2)); assertEquals(0, g.far(1)); assertTrue(g.turn().isEmpty())
+    }
+    @Test fun `what one gives away is only gone for this run`() {
+        val g = Goals(); while ((0 until Goals.OPEN).none { g[it] == Goal.CALM_5 }) g.skip(0)
+        assertTrue("skipping pays nothing", g.fresh.isEmpty()); val i = (0 until Goals.OPEN).first { g[it] == Goal.CALM_5 }; g.top(Goal.CALM_5, 4); g.fail(Goal.CALM_5); assertEquals(-1, g.far(i)); g.top(Goal.CALM_5, 5); assertFalse(g.has(Goal.CALM_5)); assertEquals(-1, Goals(g.line).far(i))
+        g.begin(); assertEquals(0, g.far(i)); g.top(Goal.CALM_5, 5); assertTrue(g.has(Goal.CALM_5))
+    }
+    @Test fun `goals are kept, and a line of them that makes no sense is not believed`() {
+        val g = Goals(); g.add(Goal.MERGE_30, 30); g.top(Goal.PICK_5, 3); val again = Goals(g.line); assertEquals(g.line, again.line); assertTrue(again.has(Goal.MERGE_30)); assertEquals(3, again.far(0)); assertEquals(1, again.finished)
+        val none = Goals().line; val p = g.line.split(";"); for (bad in listOf("", "x", "2;" + p.drop(1).joinToString(";"), g.line + ";1", "1;1,1;${p[2]};${p[3]}", "1;${p[1]};0,0,1;${p[3]}", "1;${p[1]};0,1,99;${p[3]}", "1;${p[1]};${p[2]};0,-2,0", "1;${p[1]};${p[2]};0,0")) assertEquals("read: $bad", none, Goals(bad).line)
+        while (!g.all) g.skip((0 until Goals.OPEN).first { g[it] != null }); val end = Goals(g.line); assertTrue(end.all); assertNull(end[0]); assertEquals(Goal.entries.size, end.finished); end.begin(); assertNull(end[0]); g.wipe(); assertEquals(none, g.line)
+        assertEquals("each has words of its own", Goal.entries.size, Goal.entries.map(Words::goal).toSet().size)
+    }
+    @Test fun `the first goals come at once, the last ones only to who has learned to play`() {
+        val new = (1..3).toList().parallelStream().map { w -> ArrayList<Int>().also { career(Bot.CASUAL, w, 4) { _, g, _ -> it += g.finished } } }.toList(); assertTrue("something in the first run: $new", new.all { it[0] >= 1 }); assertTrue("$new", new.sumOf { it[3] } >= 12); assertTrue("not all at once $new", new.all { it[3] < Goal.entries.size / 2 })
+    }
 }

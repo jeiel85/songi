@@ -72,6 +72,8 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
     /** Seconds since the order was filled or the run was lost; panels wait for it. */
     var since = 0f; private set
     var wobble = 0f; private set
+    /** Whoever else wants to know what happens (the goals). */
+    var seen: (Event) -> Unit = {}
 
     fun welcome(who: Int) { guest = who; away = 1f; leaving = false; since = 0f; slow = 0f; stop = 0f; gifts.clear() }
     fun resize(w: Int, h: Int, top: Float = 0f, of: Float = 10f) {
@@ -134,7 +136,7 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
 
     private fun hear() {
         if (run.events.isEmpty()) return
-        val all = ArrayList(run.events); run.events.clear()
+        val all = ArrayList(run.events); run.events.clear(); all.forEach(seen)
         for (e in all) when (e) {
             is Event.Shot -> { feel.sound("shot", .7f, if (run.big) .7f else .95f + dice.nextFloat() * .1f); feel.knock(14, .4f) }
             is Event.Bounce -> { feel.sound("bounce", .4f); bits.dust(e.x + if (e.x < MIDDLE) -.4f else .4f, e.y, 3, 2f, .6f, Ink.LEAF) }
@@ -153,6 +155,7 @@ class Field(private val kit: Kit, private val feel: Feel, val run: Run) {
             is Event.Spill -> { bits.splash(e.x, e.y, 1.6f, juice(e.kind)); bits.drops(e.x, e.y, 6, 7f, juice(e.kind)); feel.sound("pop", .6f) }
             is Event.Dust -> { bits.dust(e.x, e.y, 6, 4f); feel.sound("knot", .5f) }
             is Event.Thud -> { feel.sound("thud", min(1f, e.force * .05f), 1.15f - min(.5f, e.force * .025f)); if (e.force > 9f) jolt(min(.3f, e.force * .015f)) }
+            is Event.Shaken -> Unit
             is Event.Row -> { feel.sound("row", .6f); bits.leaves(1f + dice.nextFloat() * 8, Rules.TOP, 4, 2f) }
             is Event.Served -> { feel.sound("served"); feel.knock(80, .8f); cheer = 2.4f; slow = max(slow, .5f); punch = 1f; bits.word("고마워요", GUEST_X - 1.2f, BEAM + 3f, .62f, Ink.PAPER, 1.5f) }
             is Event.Lost -> { feel.sound("lost"); feel.knock(220, 1f); jolt(.9f) }

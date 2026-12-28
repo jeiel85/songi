@@ -26,7 +26,7 @@ sealed class Event {
     class Merge(val x: Float, val y: Float, val kind: Int, val chain: Int, val score: Int) : Event(); class Given(val x: Float, val y: Float, val kind: Int, val left: Int) : Event()
     class Boom(val x: Float, val y: Float, val reach: Float, val kind: Int) : Event(); class Bee(val x: Float, val y: Float) : Event(); class Seed(val x: Float, val y: Float, val tx: Float, val ty: Float) : Event()
     class Spill(val x: Float, val y: Float, val kind: Int, val score: Int) : Event(); class Dust(val x: Float, val y: Float) : Event(); class Thud(val force: Float) : Event()
-    object Row : Event(); object Served : Event(); object Lost : Event(); class Jackpot(val x: Float, val y: Float) : Event()
+    object Row : Event(); object Shaken : Event(); object Served : Event(); object Lost : Event(); class Jackpot(val x: Float, val y: Float) : Event()
 }
 
 /** Dice whose state can be copied, so that a run can be tried out ahead. */
@@ -119,7 +119,7 @@ class Run(val seed: Int, val tools: IntArray = IntArray(Tool.entries.size), priv
     /** Shakes the basket: everything in it jumps and finds new neighbours. */
     fun shake(): Boolean {
         if (phase != Phase.PLAY || shakes <= 0 || basket.fruit.none { it.y < Rules.RIM }) return false
-        shakes--; for (b in basket.fruit) if (b.y < Rules.RIM + 1) { b.vx += (dice.nextFloat() - .5f) * 15f; b.vy += 6f + dice.nextFloat() * 5f; b.y += .02f }; return true
+        shakes--; for (b in basket.fruit) if (b.y < Rules.RIM + 1) { b.vx += (dice.nextFloat() - .5f) * 15f; b.vy += 6f + dice.nextFloat() * 5f; b.y += .02f }; events += Event.Shaken; return true
     }
     fun moreShakes(n: Int) { shakes += n }
 
