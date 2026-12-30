@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>송이송이 · 새총 슈팅 퍼즐</title>
+<meta name="description" content="덩굴에 달린 열매를 새총으로 쏘아 떨어뜨리고, 상자에서 합쳐 키워 손님에게 건네는 게임">
+<link rel="canonical" href="https://jeiel85.github.io/songi/">
+<link rel="icon" href="icon.webp">
+<meta property="og:type" content="website">
+<meta property="og:title" content="송이송이 · 새총 슈팅 퍼즐">
+<meta property="og:description" content="덩굴에 달린 열매를 새총으로 쏘아 떨어뜨리고, 상자에서 합쳐 키워 손님에게 건네는 게임">
+<meta property="og:url" content="https://jeiel85.github.io/songi/">
+<meta property="og:image" content="https://jeiel85.github.io/songi/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d262c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:dark;--key:#0d262c;--on:#ffffff;--bg:#08171b;--ink:#f4f3ee;--soft:#b1b5b2;--card:#1b2a2d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+h1,h2{font-family:"Black Han Sans","Pretendard Variable","Malgun Gothic",sans-serif;font-weight:400;line-height:1.1;margin:0}
+header,section,footer{padding:clamp(36px,6vw,80px) max(6vw,20px)}
+header>div,section>div,footer>div{max-width:1120px;margin:auto}
+header{background:var(--key);color:var(--on)}
+header>div{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,72px);align-items:center}
+h1{font-size:clamp(44px,8vw,92px)}
+.en{margin:10px 0 24px;font-size:18px;opacity:.85}
+.lead{font-size:clamp(17px,1.7vw,20px);max-width:34em;margin:0 0 28px}
+.art{display:block;width:min(100%,440px);height:auto;margin:auto;border-radius:22%;}
+nav a{display:inline-block;padding:12px 22px;margin:0 8px 8px 0;border:2px solid var(--on);border-radius:999px;color:var(--on);text-decoration:none;font-weight:700}
+nav .go{background:var(--on);color:var(--key)}
+a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.note{font-size:15px;margin:10px 0 0}.note a{color:inherit}
+h2{font-size:clamp(30px,4vw,44px);margin-bottom:28px}
+.shots{padding-block:clamp(28px,4vw,56px) 0}
+.shots>div{overflow-x:auto;display:flex;gap:20px;align-items:flex-start}
+.shots img{flex:1 0 auto;width:100%;min-width:860px;height:auto;border-radius:18px;display:block}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+li{background:var(--card);border-radius:18px;padding:22px 24px}
+li:last-child:nth-child(odd){grid-column:1/-1}li p{margin:0}h3{margin:0 0 6px;font-size:19px}
+footer{background:var(--key);color:var(--on)}footer a{color:inherit}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:0 0 32px}dt{font-size:14px;opacity:.85}dd{margin:2px 0 0;font-weight:700}
+footer p{margin:0;display:flex;flex-wrap:wrap;gap:8px 22px}
+@media(max-width:760px){header>div{grid-template-columns:minmax(0,1fr)}.art{width:min(72%,300px);order:-1}ul{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div>
+<div><h1>송이송이</h1><p class="en">Songi</p><p class="lead">덩굴에 달린 열매를 새총으로 쏘아 떨어뜨리고, 상자에 쌓인 열매를 합쳐 키워서 손님에게 건네는 게임입니다.</p><nav><a class="go" href="https://play.google.com/apps/testing/com.jeiel85.songi">Play 테스트 참여</a><a href="https://github.com/jeiel85/songi">GitHub에서 소스 보기</a></nav><p class="note">테스트에 참여하려면 먼저 <a href="https://groups.google.com/g/sitdory-tester">테스터 그룹</a>에 가입해야 합니다.</p></div>
+<img class="art" src="icon.webp" width="512" height="512" alt="송이송이 아이콘">
+</div></header>
+<main>
+<section class="shots"><div><img src="screens.jpg" width="1892" height="640" alt="송이송이 화면" loading="lazy"></div></section>
+<section><div><h2>이렇게 놉니다</h2><ul>
+<li><h3>쏘기</h3><p>새총을 뒤로 당기거나 쏠 곳을 누르고 손을 떼면 열매가 날아갑니다. 벽에 튕깁니다. 같은 열매가 셋 이상 붙으면 떨어지고, 거기 매달린 것도 함께 떨어집니다. 새총 옆의 다음 열매를 누르면 지금 것과 바뀝니다.</p></li>
+<li><h3>키우기</h3><p>떨어진 열매는 상자에 쌓입니다. 같은 열매 둘이 닿으면 한 단계 큰 열매 하나가 됩니다(블루베리 → 체리 → 라임 → 귤 → 레몬 → 복숭아 → 배 → 멜론 → 수박). 합치면서 튕겨 오른 열매가 또 닿으면 <b>연쇄</b>가 되고, 점수는 연쇄 수만큼 곱해집니다. 수박 둘이 닿으면 덩굴이 통째로 떨어집니다.</p></li>
+<li><h3>터뜨리기</h3><p>상자에서 빛나는 큰 열매(복숭아부터)를 누르면 새총에 걸립니다. 쏘면 덩굴에서 터져 둘레를 다 떨어뜨립니다. 손님에게 줄지, 더 키울지, 쏠지 고르는 것이 이 게임의 판단입니다.</p></li>
+<li><h3>손님</h3><p>손님이 찾는 열매가 상자에 생기면 바로 건넵니다. 다 건네면 덩굴 아래쪽 줄이 한꺼번에 떨어지고, 손님이 두고 간 <b>도구</b> 셋 가운데 하나를 고릅니다(9종, 단계 있음).</p></li>
+<li><h3>덩굴</h3><p>가지에 켜진 점이 다 꺼지면 덩굴이 한 줄 내려옵니다. 빨간 줄을 넘으면 끝납니다. 광고를 보고(광고를 없앤 사람은 바로) 한 번 이어 할 수 있습니다.</p></li>
+<li><h3>흔들기</h3><p>상자를 흔들어 열매들의 이웃을 바꿉니다. 손님을 보낼 때마다 한 번 채워지고, 광고로 두 번 더 채울 수 있습니다.</p></li>
+<li><p>덩굴의 <b>벌집</b>은 어떤 열매와도 합쳐지고, <b>옹이</b>는 쏘아서 딸 수 없어 둘레를 떨어뜨려야 합니다.</p></li>
+<li><p><b>창고</b>에서 동전으로 영구 강화 5종을 사고, <b>손님 장부</b>에 손님 18명을 모읍니다.</p></li>
+<li><p><b>과제</b> 30개가 셋씩 걸립니다. 놀던 중에 끝내면 바로 동전을 받고, 새 과제는 그 판이 끝난 뒤에 옵니다.</p></li>
+</ul></div></section>
+</main>
+<footer><div>
+<dl><div><dt>종류</dt><dd>새총 슈팅 퍼즐</dd></div><div><dt>기기</dt><dd>Android 8.0 이상</dd></div><div><dt>상태</dt><dd>Google Play 비공개 테스트 중</dd></div><div><dt>만든 방법</dt><dd>Kotlin, libGDX</dd></div></dl>
+<p><a href="https://github.com/jeiel85/songi">소스 저장소</a><a href="privacy.html">개인정보처리방침</a><a href="https://jeiel85.github.io/ko/">EL Studio의 다른 앱</a></p>
+</div></footer>
+</body>
+</html>
